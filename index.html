@@ -554,6 +554,98 @@ body {
   font-weight: 800;
   cursor: pointer;
 }
+
+/* 재고 소진 안내 모달 */
+.soldout-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.55);
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.soldout-backdrop.open { display: flex; }
+.soldout-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 24px 20px 20px;
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(17, 24, 39, 0.28);
+  animation: soldoutPop 0.18s ease-out;
+}
+@keyframes soldoutPop {
+  from { transform: scale(0.94); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.soldout-emoji {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+.soldout-title {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+}
+.soldout-desc {
+  font-size: 13px;
+  color: var(--sub);
+  margin-bottom: 14px;
+}
+.soldout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.soldout-item {
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: left;
+}
+.soldout-msg {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: keep-all;
+}
+.soldout-remain {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 600;
+}
+.soldout-remain strong { color: var(--red); }
+.soldout-note {
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+.soldout-ok {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
 </style>
 </head>
 <body>
@@ -621,6 +713,18 @@ body {
   </div>
 </div>
 
+<!-- 재고 소진 안내 모달 -->
+<div class="soldout-backdrop" id="soldout-modal">
+  <div class="soldout-card" role="alertdialog" aria-modal="true" aria-labelledby="soldout-title">
+    <div class="soldout-emoji">😢</div>
+    <h2 class="soldout-title" id="soldout-title">재고가 소진되었어요</h2>
+    <div class="soldout-desc" id="soldout-desc">방금 다른 분이 먼저 주문했어요.<br>최신 재고로 다시 안내해 드릴게요.</div>
+    <div class="soldout-list" id="soldout-list"></div>
+    <div class="soldout-note">재고가 최신 상태로 업데이트되었어요.<br>수량을 조정해 다시 주문해 주세요.</div>
+    <button class="soldout-ok" type="button" onclick="closeSoldOut()">확인</button>
+  </div>
+</div>
+
 <!-- 상품 상세 모달 -->
 <div class="modal-backdrop" id="detail-modal">
   <div class="modal-header">
@@ -649,6 +753,9 @@ body {
 </div>
 
 <script>
+// 실시간 재고·주문 접수 Google Apps Script 웹 앱
+const API_URL = 'https://script.google.com/macros/s/AKfycby-q1Mgf9boe9EY3XcdXERgKpQw6FOwaAcXAh7iBFC0j-mbn3aY5rcvEEy4VlnuzDzp/exec';
+
 const EVENTS = [
   {
     id: '12/25 (금)',
@@ -849,8 +956,76 @@ PRODUCTS.forEach(p => p.options.forEach(o => {
   cart[o.id] = 0;
 }));
 let payMethod = '계좌이체';
+let submitting = false;
 
 function fmt(n) { return n.toLocaleString('ko-KR') + '원'; }
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function findOption(optionId) {
+  for (const p of PRODUCTS) {
+    for (const o of p.options) {
+      if (o.id === optionId) return { p, o };
+    }
+  }
+  return null;
+}
+
+// 서버에서 받은 최신 재고를 반영하고, 선택 수량이 재고를 넘지 않게 맞춘다
+function applyStocks(serverStocks, rerender) {
+  if (!serverStocks || typeof serverStocks !== 'object') return false;
+  let changed = false;
+  PRODUCTS.forEach(p => p.options.forEach(o => {
+    const v = serverStocks[o.id];
+    if (v !== undefined && v !== null && !isNaN(Number(v))) {
+      const next = Math.max(0, Number(v));
+      if (stocks[o.id] !== next) changed = true;
+      stocks[o.id] = next;
+    }
+  }));
+  PRODUCTS.forEach(p => p.options.forEach(o => {
+    if ((cart[o.id] || 0) > (stocks[o.id] || 0)) cart[o.id] = Math.max(0, stocks[o.id] || 0);
+  }));
+  try { localStorage.setItem('minggu_stocks_v3', JSON.stringify(stocks)); } catch (e) {}
+  if (rerender !== false) render();
+  return changed;
+}
+
+function loadStocks() {
+  if (!API_URL) return Promise.resolve();
+  return fetch(API_URL, { method: 'GET', cache: 'no-store' })
+    .then(r => r.json())
+    .then(data => {
+      if (data && data.ok) applyStocks(data.stocks);
+    })
+    .catch(() => {});
+}
+
+function showSoldOutModal(items) {
+  const list = document.getElementById('soldout-list');
+  list.innerHTML = '';
+  (items || []).forEach(it => {
+    const row = document.createElement('div');
+    row.className = 'soldout-item';
+    const name = it.name || '선택하신';
+    const remain = Number(it.remain) || 0;
+    row.innerHTML = `<div class="soldout-msg">죄송합니다! <strong>${escapeHtml(name)}</strong> 상품은 재고 소진으로 주문이 어려워요 😢</div>` +
+      `<div class="soldout-remain">남은 수량: <strong>${remain}개</strong></div>`;
+    list.appendChild(row);
+  });
+  document.getElementById('soldout-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSoldOut() {
+  document.getElementById('soldout-modal').classList.remove('open');
+  document.body.style.overflow = '';
+  render();
+}
 
 function renderDates() {
   const el = document.getElementById('date-strip');
@@ -962,7 +1137,9 @@ function render() {
 
   document.getElementById('total-count').textContent = totalQty > 0 ? `${totalQty}개 선택됨` : '선택한 상품 없음';
   document.getElementById('total-amount').textContent = fmt(totalAmt);
-  document.getElementById('submit-btn').disabled = totalQty === 0;
+  const submitBtn = document.getElementById('submit-btn');
+  submitBtn.disabled = submitting || totalQty === 0;
+  submitBtn.textContent = submitting ? '주문 접수 중...' : '주문하기';
 }
 
 function openDetail(prodId) {
@@ -1026,7 +1203,35 @@ function setPay(btn) {
   payMethod = btn.dataset.pay;
 }
 
+function showReceipt(name, phone, note, items, serverTotal) {
+  const rItems = document.getElementById('receipt-items');
+  rItems.innerHTML = '';
+  let total = 0;
+
+  items.forEach(it => {
+    const found = findOption(it.optionId);
+    const label = found ? `[${found.p.date}] ${found.p.title} - ${found.o.label}` : (it.label || it.optionId);
+    const lineTotal = found ? found.o.price * it.qty : 0;
+    total += lineTotal;
+    const row = document.createElement('div');
+    row.className = 'receipt-row';
+    row.innerHTML = `<span>${escapeHtml(label)} × ${it.qty}개</span><strong>${fmt(lineTotal)}</strong>`;
+    rItems.appendChild(row);
+  });
+  if (typeof serverTotal === 'number' && serverTotal > 0) total = serverTotal;
+
+  document.getElementById('receipt-meta').innerHTML =
+    `주문자: <strong>${escapeHtml(name)}</strong> (${escapeHtml(phone)})<br>결제: ${escapeHtml(payMethod)}` + (note ? `<br>비고: ${escapeHtml(note)}` : '');
+  document.getElementById('receipt-total').textContent = fmt(total);
+
+  document.getElementById('order-view').style.display = 'none';
+  document.getElementById('bottom-bar').style.display = 'none';
+  document.getElementById('receipt-view').style.display = 'flex';
+  window.scrollTo(0, 0);
+}
+
 function submitOrder() {
+  if (submitting) return;
   const name = document.getElementById('buyer-name').value.trim();
   const phone = document.getElementById('buyer-phone').value.trim();
   const note = document.getElementById('buyer-note').value.trim();
@@ -1035,32 +1240,52 @@ function submitOrder() {
   if (!/^\d{4}$/.test(phone)) { err.textContent = '연락처 뒷자리 4자리 숫자를 입력해 주세요.'; err.style.display = 'block'; return; }
   err.style.display = 'none';
 
-  const rItems = document.getElementById('receipt-items');
-  rItems.innerHTML = '';
-  let total = 0;
-
+  const items = [];
   PRODUCTS.forEach(p => p.options.forEach(o => {
     const q = cart[o.id] || 0;
-    if (q > 0) {
-      stocks[o.id] = Math.max(0, (stocks[o.id] ?? o.stock) - q);
-      total += q * o.price;
-      const row = document.createElement('div');
-      row.className = 'receipt-row';
-      row.innerHTML = `<span>[${p.date}] ${p.title} - ${o.label} × ${q}개</span><strong>${fmt(q * o.price)}</strong>`;
-      rItems.appendChild(row);
-    }
-    cart[o.id] = 0;
+    if (q > 0) items.push({ optionId: o.id, label: `[${p.date}] ${p.title} - ${o.label}`, qty: q });
   }));
+  if (items.length === 0) {
+    err.textContent = '선택한 상품이 없어요. 수량을 선택해 주세요.';
+    err.style.display = 'block';
+    return;
+  }
 
-  localStorage.setItem('minggu_stocks_v3', JSON.stringify(stocks));
-  document.getElementById('receipt-meta').innerHTML =
-    `주문자: <strong>${name}</strong> (${phone})<br>결제: ${payMethod}` + (note ? `<br>비고: ${note}` : '');
-  document.getElementById('receipt-total').textContent = fmt(total);
+  submitting = true;
+  render();
 
-  document.getElementById('order-view').style.display = 'none';
-  document.getElementById('bottom-bar').style.display = 'none';
-  document.getElementById('receipt-view').style.display = 'flex';
-  window.scrollTo(0, 0);
+  fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ buyerName: name, buyerPhone: phone, payMethod, note, cart: items })
+  })
+    .then(r => r.json())
+    .then(data => {
+      submitting = false;
+      if (data && data.ok) {
+        // 주문 성공: 최신 재고 반영 후 영수증 표시
+        if (data.stocks) applyStocks(data.stocks, false);
+        items.forEach(it => { cart[it.optionId] = 0; });
+        try { localStorage.setItem('minggu_stocks_v3', JSON.stringify(stocks)); } catch (e) {}
+        render();
+        showReceipt(name, phone, note, items, data.total);
+      } else if (data && data.reason === 'OUT_OF_STOCK') {
+        // 재고 소진: 최신 재고로 즉시 갱신하고 안내 팝업 표시
+        if (data.stocks) applyStocks(data.stocks);
+        else render();
+        showSoldOutModal(data.soldOutItems || []);
+      } else {
+        render();
+        err.textContent = '주문 접수 중 문제가 발생했어요. 잠시 후 다시 시도해 주세요.';
+        err.style.display = 'block';
+      }
+    })
+    .catch(() => {
+      submitting = false;
+      render();
+      err.textContent = '주문 접수 중 문제가 발생했어요. 네트워크 상태를 확인하고 다시 시도해 주세요.';
+      err.style.display = 'block';
+    });
 }
 
 function backToOrder() {
@@ -1071,6 +1296,11 @@ function backToOrder() {
 }
 
 render();
+// 페이지 로드 시 실시간 재고 불러오기 (탭으로 돌아올 때도 갱신)
+loadStocks();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) loadStocks();
+});
 </script>
 </body>
 </html>
