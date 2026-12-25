@@ -857,198 +857,9 @@ body {
 // 실시간 재고·주문 접수 Google Apps Script 웹 앱
 const API_URL = 'https://script.google.com/macros/s/AKfycby-q1Mgf9boe9EY3XcdXERgKpQw6FOwaAcXAh7iBFC0j-mbn3aY5rcvEEy4VlnuzDzp/exec';
 
-const EVENTS = [
-  {
-    id: '12/25 (금)',
-    ymd: '2026-12-25',
-    title: '🎄 12/25 (금) 크리스마스 새벽특가',
-    meta: '⏰ 새벽특가 마감: <strong>오전 11시 30분까지</strong><br>🏪 단축영업: <strong>오전 10시 ~ 오후 6시</strong>'
-  },
-  {
-    id: '12/30 (수)',
-    ymd: '2026-12-30',
-    title: '📦 12/30 (수) 수령 공구 모음',
-    meta: '⏰ 주문마감: <strong>일요일(12/28) 저녁 9시까지</strong><br>🏪 수령시간: <strong>오전 10시 ~ 오후 9시 (입고 후 공지)</strong>'
-  },
-  {
-    id: '12/31 (목)',
-    ymd: '2026-12-31',
-    title: '🍲 12/31 (목) 연말·새해 수령 공구',
-    meta: '⏰ 주문마감: <strong>품목별 상이 (토 오전 9시 / 일 밤 9시)</strong><br>🏪 수령시간: <strong>오전 10시 ~ 오후 9시 (입고 후 공지)</strong>'
-  }
-];
+const EVENTS = [];
 
-const PRODUCTS = [
-  // 12/25 (금)
-  {
-    id: 'seolhyang',
-    date: '12/25 (금)',
-    category: '새벽과일',
-    title: '설향딸기 특가 🍓',
-    badge: '‼ 향긋한 과즙 가득! 크기별로 골라 담아가세요 ‼',
-    img: 'images/06-wangteuk.jpg',
-    desc: '🌟 한정수량 🌟 주문 후 취소불가 ❌\n\n오늘은 크리스마스 당일 💗\n오늘 아침 새벽시장에서 직접 보고 골라온 싱싱한 설향딸기예요!\n\n• 맛도리 왕특 (1팩 · 1층): 큼직하고 과즙이 꽉 찬 특사이즈\n• 순창 작목반장 타이벡 (1팩 · 2층): 당도 높고 알찬 2층 포장',
-    gallery: [
-      { src: 'images/06-wangteuk.jpg', cap: '🍓 옵션 1: 맛도리 왕특 (1팩 · 1층) — 13,500원' },
-      { src: 'images/07-taivek.jpg', cap: '🍓 옵션 2: 순창 작목반장 타이벡 (1팩 · 2층) — 12,500원' }
-    ],
-    options: [
-      { id: 'wangteuk', label: '맛도리 왕특 (1팩 · 1층)', price: 13500, stock: 14 },
-      { id: 'taivek', label: '순창 작목반장 타이벡 (1팩 · 2층)', price: 12500, stock: 36 }
-    ]
-  },
-  {
-    id: 'banana',
-    date: '12/25 (금)',
-    category: '새벽과일',
-    title: '고당도 감숙왕 낱개 바나나 🍌',
-    badge: '‼ 역마진 특가! 아이들 간식으로 최고 ‼',
-    img: 'images/01-banana.jpg',
-    desc: '🌟 역마진 새벽특가 🌟\n달콤하고 쫀득한 고당도 감숙왕 바나나를 7개 1봉으로 알차게 담았어요!\n아이들 간식·아침 식사 대용으로 딱이에요.',
-    gallery: [
-      { src: 'images/01-banana.jpg', cap: '🍌 고당도 감숙왕 낱개 바나나 (1봉 7개) — 1,000원' }
-    ],
-    options: [
-      { id: 'banana_1', label: '1봉 (7개)', price: 1000, stock: 30 }
-    ]
-  },
-  {
-    id: 'godgam',
-    date: '12/25 (금)',
-    category: '새벽과일',
-    title: '말랑쫀득 곶감말랭이 & 감 반건시 🟠',
-    badge: '‼ 개별 포장으로 간편하고 쫀득한 단맛 ‼',
-    img: 'images/02-godgam.jpg',
-    desc: '쫀득하고 달콤한 겨울 대표 주전부리!\n• 곶감말랭이 (1봉): 먹기 좋게 썰려 있어 간편해요\n• 감 반건시 (1팩 · 5팩 한정): 속이 촉촉하고 부드러운 반건시',
-    gallery: [
-      { src: 'images/02-godgam.jpg', cap: '🟠 옵션 1: 곶감말랭이 (1봉) — 5,000원' },
-      { src: 'images/03-bangeonsi.jpg', cap: '🟠 옵션 2: 감 반건시 (1팩 · 5팩 한정) — 5,000원' }
-    ],
-    options: [
-      { id: 'godgam_1', label: '곶감말랭이 (1봉)', price: 5000, stock: 20 },
-      { id: 'bangeonsi_1', label: '감 반건시 (1팩 · 5팩 한정)', price: 5000, stock: 5 }
-    ]
-  },
-  {
-    id: 'blueberry',
-    date: '12/25 (금)',
-    category: '새벽과일',
-    title: '맛도리 유레카 블루베리 🫐',
-    badge: '‼ 알알이 톡톡! 요거트·케이크 토핑 추천 ‼',
-    img: 'images/04-blueberry.jpg',
-    desc: '알이 굵고 탱글탱글한 유레카 품종 블루베리예요.\n2팩 1세트 구성이라 온 가족이 넉넉하게 드시기 좋아요!',
-    gallery: [
-      { src: 'images/04-blueberry.jpg', cap: '🫐 맛도리 유레카 블루베리 (2팩 1세트) — 10,000원' }
-    ],
-    options: [
-      { id: 'blueberry_2', label: '2팩 1세트', price: 10000, stock: 12 }
-    ]
-  },
-  {
-    id: 'citrus',
-    date: '12/25 (금)',
-    category: '새벽과일',
-    title: '큐티스 만다린 & 중문 황제 감귤 🍊',
-    badge: '‼ 신맛 없이 달달한 고당도 시트러스 ‼',
-    img: 'images/08-gamgyul.jpg',
-    desc: '아이들도 까먹기 좋은 달달한 감귤류 2종!\n• 큐티스 만다린 1봉 (900g 이내): 껍질이 얇고 새콤달콤\n• 중문 앤 황제 감귤 1봉 (2kg): 묵직하고 과즙 풍부한 제주 감귤',
-    gallery: [
-      { src: 'images/08-gamgyul.jpg', cap: '🍊 옵션 1: 중문 앤 황제 감귤 (2kg) — 14,000원' },
-      { src: 'images/05-mandarin.jpg', cap: '🍊 옵션 2: 큐티스 만다린 (900g 이내) — 6,500원' }
-    ],
-    options: [
-      { id: 'mandarin_1', label: '큐티스 만다린 1봉 (900g 이내)', price: 6500, stock: 25 },
-      { id: 'gamgyul_2kg', label: '중문 앤 황제 감귤 1봉 (2kg)', price: 14000, stock: 18 }
-    ]
-  },
-
-  // 12/30 (수)
-  {
-    id: 'egg',
-    date: '12/30 (수)',
-    category: '공구',
-    title: '난각번호 1번 자연방목 유정란 🥚',
-    badge: '‼ 12/30(수) 수령 · 동물복지 무항생제 ‼',
-    img: 'images/09-egg-pan.jpg',
-    desc: '12월 30일(수) 매장 방문 수령 공구 상품입니다.\n무항생제·HACCP 인증 받은 신선한 난각 1번 유정란이에요!',
-    gallery: [
-      { src: 'images/09-egg-pan.jpg', cap: '🥚 무항생제·HACCP 인증 난각1번 30구' },
-      { src: 'images/10-egg-yolk.jpg', cap: '🥚 탱글한 노른자 · 자연방목 유정란' }
-    ],
-    options: [
-      { id: 'egg_cho', label: '유정초란 1판 (30구)', price: 9500, stock: 20 },
-      { id: 'egg_teuk', label: '유정란 특대란 1판 (30구)', price: 11900, stock: 20 }
-    ]
-  },
-  {
-    id: 'croissant',
-    date: '12/30 (수)',
-    category: '공구',
-    title: '신세계푸드 대용량 크로와상 생지 🥐',
-    badge: '‼ 2.25kg (약 40~50개) · 개당 약 300원 ‼',
-    img: 'images/11-croissant.jpg',
-    desc: '에어프라이어로 갓 구워 먹는 바삭한 크로와상!\n1봉 2.25kg 대용량이라 아이들 간식·브런치로 오래 두고 먹기 좋아요.',
-    gallery: [
-      { src: 'images/11-croissant.jpg', cap: '🥐 신세계푸드 크로와상 생지 2.25kg — 12,900원' }
-    ],
-    options: [
-      { id: 'croissant_1', label: '1봉 (2.25kg · 약 40~50개입)', price: 12900, stock: 15 }
-    ]
-  },
-  {
-    id: 'foody',
-    date: '12/30 (수)',
-    category: '공구',
-    title: '하림 푸디버디 팝콘치킨 & 고구마 너겟 🍗',
-    badge: '‼ 100% 국내산 닭가슴살 · 아이들 취향 저격 ‼',
-    img: 'images/12-foody.jpg',
-    desc: '아이들이 한입에 먹기 좋은 쏙쏙 크기!\n에어프라이어로 기름 없이 바삭하게 조리해 주세요.',
-    gallery: [
-      { src: 'images/12-foody.jpg', cap: '🍗 하림 푸디버디 부드러운 순살 팝콘치킨' }
-    ],
-    options: [
-      { id: 'foody_pop', label: '부드러운 순살 팝콘치킨 (400g)', price: 3900, stock: 20 },
-      { id: 'foody_nugget', label: '달콤 고구마 치킨 너겟 (300g)', price: 3500, stock: 20 }
-    ]
-  },
-
-  // 12/31 (목)
-  {
-    id: 'hankal',
-    date: '12/31 (목)',
-    category: '공구',
-    title: '대구 맛집 한칼식품 비법 양념 2종 🌶️',
-    badge: '‼ 밥도둑 끝판왕! 냉장 보관 실속형 400g ‼',
-    img: 'images/13-hankal.jpg',
-    desc: '비빔밥·삼겹살·제육볶음에 한 스푼이면 맛집 완성!\n• 땡초비빔된장 (400g): 구수하고 알싸한 밥도둑\n• 매운맛 만능볶음장 (400g): 제육·오징어볶음·떡볶이 만능 소스',
-    gallery: [
-      { src: 'images/13-hankal.jpg', cap: '🌶️ 한칼식품 땡초비빔된장 & 만능볶음장' }
-    ],
-    options: [
-      { id: 'hankal_doenjang', label: '땡초비빔된장 (400g)', price: 9900, stock: 20 },
-      { id: 'hankal_bokkeum', label: '매운맛 만능볶음장 (400g)', price: 7500, stock: 20 }
-    ]
-  },
-  {
-    id: 'tteokguk',
-    date: '12/31 (목)',
-    category: '공구',
-    title: '새해맞이 떡국떡 & 가마솥 순수사골 🍲',
-    badge: '‼ 12/26(토) 오전 9시 마감 · 새해 떡국 필수템 ‼',
-    img: 'images/14-sagol.jpg',
-    desc: '12월 31일(목) 수령 (일찍 도착 시 공지 예정)\n• 100% 국내산 쌀 떡국떡 1kg (약 4~5인분)\n• MSG·소금간 없는 가마솥 순수사골 500g (1~2인분)',
-    gallery: [
-      { src: 'images/14-sagol.jpg', cap: '🍲 무첨가 가마솥 순수사골 육수 500g' }
-    ],
-    options: [
-      { id: 'tteok_1', label: '떡국떡 1봉 (1kg)', price: 3900, stock: 30 },
-      { id: 'tteok_2', label: '떡국떡 2봉 세트 (2kg)', price: 7500, stock: 20 },
-      { id: 'sagol_1', label: '순수사골 1팩 (500g)', price: 2400, stock: 30 },
-      { id: 'sagol_2', label: '순수사골 2팩 (1kg)', price: 4700, stock: 20 },
-      { id: 'sagol_3', label: '순수사골 3팩 (1.5kg)', price: 6900, stock: 20 }
-    ]
-  }
-];
+const PRODUCTS = [];
 
 let hiddenMap = {};
 let stocksLoaded = false;
@@ -1137,7 +948,10 @@ function loadStocks() {
         applyStocks(data.stocks);
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      stocksLoaded = true;
+      render();
+    });
 }
 
 function showSoldOutModal(items) {
@@ -1214,6 +1028,13 @@ function renderCats(dateProducts) {
 }
 
 function render() {
+  if (!stocksLoaded) {
+    document.getElementById('date-strip').innerHTML = '';
+    document.getElementById('cat-strip').innerHTML = '';
+    document.getElementById('event-box').style.display = 'none';
+    document.getElementById('product-list').innerHTML = '<div style="text-align:center; padding:44px 16px; color:var(--muted); font-size:14px;">주문서를 불러오는 중이에요...</div>';
+    return;
+  }
   renderDates();
   const dateProducts = getVisibleProductsForDate(activeDate);
   renderCats(dateProducts);
