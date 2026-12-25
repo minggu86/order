@@ -1050,13 +1050,20 @@ const PRODUCTS = [
   }
 ];
 
+let hiddenMap = {};
+let stocksLoaded = false;
+
 function getTodayKstYmd() {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 function getActiveEvents() {
   const today = getTodayKstYmd();
-  return EVENTS.filter(ev => !ev.ymd || ev.ymd >= today);
+  return EVENTS.filter(ev => {
+    if (ev.ymd && ev.ymd < today) return false;
+    if (stocksLoaded && getVisibleProductsForDate(ev.id).length === 0) return false;
+    return true;
+  });
 }
 
 let activeDate = (getActiveEvents()[0] && getActiveEvents()[0].id) || '';
@@ -1108,8 +1115,6 @@ function applyStocks(serverStocks, rerender) {
   return changed;
 }
 
-let hiddenMap = {};
-
 function getVisibleOptions(p) {
   return (p.options || []).filter(o => !hiddenMap[o.id]);
 }
@@ -1125,6 +1130,7 @@ function loadStocks() {
     .then(data => {
       if (data && data.ok) {
         if (data.hidden) hiddenMap = data.hidden;
+        stocksLoaded = true;
         Object.keys(hiddenMap).forEach(id => {
           if (hiddenMap[id] && cart[id]) delete cart[id];
         });
@@ -1178,12 +1184,15 @@ function renderDates() {
   });
 
   const curEv = activeEvs.find(e => e.id === activeDate);
+  const catStrip = document.getElementById('cat-strip');
   if (curEv) {
     document.getElementById('hero-title').textContent = curEv.title;
     document.getElementById('hero-meta').innerHTML = curEv.meta;
+    if (catStrip) catStrip.style.display = 'flex';
   } else {
     document.getElementById('hero-title').textContent = '🍓 밍구네 과일가게 주문서';
     document.getElementById('hero-meta').innerHTML = '현재 진행 중인 주문서가 없습니다.<br>곧 새로운 특가로 찾아올게요!';
+    if (catStrip) catStrip.style.display = 'none';
   }
 }
 
