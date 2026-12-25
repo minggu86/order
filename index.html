@@ -857,9 +857,141 @@ body {
 // 실시간 재고·주문 접수 Google Apps Script 웹 앱
 const API_URL = 'https://script.google.com/macros/s/AKfycby-q1Mgf9boe9EY3XcdXERgKpQw6FOwaAcXAh7iBFC0j-mbn3aY5rcvEEy4VlnuzDzp/exec';
 
-const EVENTS = [];
+const EVENTS = [
+  {
+    id: '12/26 (토)',
+    ymd: '2026-12-26',
+    title: '🍓 12/26 (토) 밍구네 토요일 새벽특가',
+    meta: '⏰ 새벽특가 마감: <strong>오전 11시 30분까지</strong><br>🚨 주문서 예약분에 한하여 특가 적용 · 한정수량 소진 시 조기마감<br>📢 내일(12/27 일)은 정기휴무 · 🏪 매장 방문 수령 전용'
+  }
+];
 
-const PRODUCTS = [];
+const PRODUCTS = [
+  // 12/26 (토)
+  {
+    id: 'd26_busa',
+    date: '12/26 (토)',
+    category: '새벽과일',
+    title: '고당도 안동 데일리 꿀 부사 🍎',
+    badge: '‼ 딱 하루 한 알씩! 아삭달콤 꿀 부사 ‼',
+    img: 'images/26-01-busa-1.jpg',
+    desc: '🌟 34봉 한정! 한정수량 소진 시 조기마감 🌟\n\n너무 작지도 않고! 딱 하루 한 알씩 챙겨 먹기 좋은 사이즈의 꿀 부사입니다~\n아삭아삭한 식감에 기분 좋은 달콤함!\n간혹 꿀이 콕콕 박힌 친구들도 있을 수 있으니 기대하셔도 좋아용~😋\n\n• 1봉(5알): 6,900원',
+    gallery: [
+      { src: 'images/26-01-busa-1.jpg', cap: '🍎 고당도 안동 데일리 꿀 부사 (1봉 · 5알) — 6,900원' },
+      { src: 'images/26-02-busa-2.jpg', cap: '🍎 한 상자 가득 담긴 안동 데일리 꿀 부사' }
+    ],
+    options: [
+      { id: 'd26_busa_1', label: '1봉 (5알)', price: 6900, stock: 34 }
+    ]
+  },
+  {
+    id: 'd26_sinanogold',
+    date: '12/26 (토)',
+    category: '새벽과일',
+    title: '고당도 청송 데일리 시나노골드 🍏',
+    badge: '‼ 청량감·수분감 폭발! 상큼달콤 시나노골드 ‼',
+    img: 'images/26-03-sinanogold.jpg',
+    desc: '🌟 15봉 한정! 한정수량 소진 시 조기마감 🌟\n\n청송 사과 특유의 청량감과 수분감 폭발!!\n한 입 베어 물면 입안 가득 퍼지는 상큼달콤한 과즙!\n무엇보다 이 사과는 사과 본연의 향이 정말 좋습니다~💛\n부사와는 또 다른 매력을 느껴보세요!\n\n• 1봉(5알): 5,900원',
+    gallery: [
+      { src: 'images/26-03-sinanogold.jpg', cap: '🍏 고당도 청송 데일리 시나노골드 (1봉 · 5알) — 5,900원' }
+    ],
+    options: [
+      { id: 'd26_sinanogold_1', label: '1봉 (5알)', price: 5900, stock: 15 }
+    ]
+  },
+  {
+    id: 'd26_blueberry',
+    date: '12/26 (토)',
+    category: '새벽과일',
+    title: '고당도 유레카 블루베리 🫐',
+    badge: '‼ 탱글탱글 달콤한 유레카 블루베리! 2팩이 더 저렴 ‼',
+    img: 'images/26-04-blueberry.jpg',
+    desc: '🌟 12팩 한정! 한정수량 소진 시 조기마감 🌟\n\n어제와 동일한 맛도리 유레카 블루베리!!\n탱글탱글한 식감에 달콤한 맛까지~\n밍구네 유레카 블루베리 맛 보장인 거 아시죵~?ㅎㅎ\n두 팩 구매하시면 더욱 저렴합니다!\n오늘 딱 12팩뿐이에용~💜\n\n• 1팩: 5,500원\n• 2팩: 10,000원',
+    gallery: [
+      { src: 'images/26-04-blueberry.jpg', cap: '🫐 고당도 유레카 블루베리 (1팩 5,500원 / 2팩 10,000원)' }
+    ],
+    options: [
+      { id: 'd26_blueberry_1', label: '1팩', price: 5500, stock: 12 },
+      { id: 'd26_blueberry_2', label: '2팩 세트', price: 10000, stock: 6 }
+    ]
+  },
+  {
+    id: 'd26_mandarin',
+    date: '12/26 (토)',
+    category: '새벽과일',
+    title: '맛도리 큐티스 만다린 🍊',
+    badge: '‼ 껍질 잘 까지고 달콤한 과즙 가득! 재입고 특가 ‼',
+    img: 'images/26-05-mandarin.jpg',
+    desc: '🌟 15봉 한정! 한정수량 소진 시 조기마감 🌟\n\n이거 정말 맛있는데~ 주문량이 저조해서 너무 아쉬운 마음에 한 번 더 올려드립니다!\n껍질도 잘 까지고 달콤한 과즙이 가득한 맛도리 만다린!\n맛이 궁금하신 회원님들은 매장에 오셔서 시식 요청해주세요~^^\n단!! 일찍 오셔야 합니다~ㅎㅎ\n\n• 1봉(900g 이내): 6,500원',
+    gallery: [
+      { src: 'images/26-05-mandarin.jpg', cap: '🍊 맛도리 큐티스 만다린 (1봉 · 900g 이내) — 6,500원' }
+    ],
+    options: [
+      { id: 'd26_mandarin_1', label: '1봉 (900g 이내)', price: 6500, stock: 15 }
+    ]
+  },
+  {
+    id: 'd26_godgam',
+    date: '12/26 (토)',
+    category: '새벽과일',
+    title: '말랑쫀득 맛있는 곶감말랭이 🧡',
+    badge: '‼ 말랑쫀득~ 감 본연의 달콤함 ‼',
+    img: 'images/26-06-godgam-1.jpg',
+    desc: '🌟 20봉 한정! 한정수량 소진 시 조기마감 🌟\n\n맛이 아주 좋죠~!! 회원님들의 반응도 좋았던 바로 그 곶감말랭이!\n말랑말랑 쫀득쫀득~ 씹을수록 진하게 느껴지는 감 본연의 달콤함!\n주말에 온 가족이 함께 즐기는 간식으로 추천드려요~😊\n\n• 1봉: 5,500원',
+    gallery: [
+      { src: 'images/26-06-godgam-1.jpg', cap: '🧡 말랑쫀득 맛있는 곶감말랭이 (1봉) — 5,500원' },
+      { src: 'images/26-07-godgam-2.jpg', cap: '🧡 한 상자 가득 담긴 곶감말랭이' }
+    ],
+    options: [
+      { id: 'd26_godgam_1', label: '1봉', price: 5500, stock: 20 }
+    ]
+  },
+  {
+    id: 'd26_goguma',
+    date: '12/26 (토)',
+    category: '새벽과일',
+    title: '프리미엄 베니지민 지은농원 꿀고구마 🍠',
+    badge: '‼ 밍구네 자신 있게 추천하는 1등 꿀고구마 ‼',
+    img: 'images/26-08-goguma.jpg',
+    desc: '🌟 15봉 한정! 한정수량 소진 시 조기마감 🌟\n\n밍구네가 자신 있게 추천하는 1등 고구마!!\n가격은 비싸지만 그만큼 맛이 좋기로 소문난 지은농원 고구마입니다!\n밍구네에서 꾸준히 드셔보신 회원님들은 아시죵~?\n구워 먹으면 촉촉하고 달콤한 꿀고구마의 진수를 느끼실 수 있답니다!\n아마 밍구네에서 지금까지 드렸던 가격 중 가장 저렴한 단가일 겁니다!\n오늘은 꼭 챙겨가세요~❤️\n\n• 1봉(900g 이상): 5,500원',
+    gallery: [
+      { src: 'images/26-08-goguma.jpg', cap: '🍠 프리미엄 베니지민 지은농원 꿀고구마 (1봉 · 900g 이상) — 5,500원' }
+    ],
+    options: [
+      { id: 'd26_goguma_1', label: '1봉 (900g 이상)', price: 5500, stock: 15 }
+    ]
+  },
+  {
+    id: 'd26_cucumber',
+    date: '12/26 (토)',
+    category: '새벽과일',
+    title: '노마진 세일! 맛도리 상주 오이 🥒',
+    badge: '‼ 토요일 서비스 특가! 노마진 세일 ‼',
+    img: 'images/26-09-cucumber.jpg',
+    desc: '🌟 10봉 한정! 한정수량 소진 시 조기마감 🌟\n\n아삭아삭하고 신선한 상주 오이!\n토요일이니까~ 회원님들을 위한 서비스 특가입니다!\n요즘 야채 가격 생각하면 정말 착한 가격이죠~\n저... 장사 이렇게 해도 되는 건지 모르겠습니다ㅋㅋㅋ🤣\n\n• 1봉(3개입): 3,000원',
+    gallery: [
+      { src: 'images/26-09-cucumber.jpg', cap: '🥒 노마진 세일! 맛도리 상주 오이 (1봉 · 3개입) — 3,000원' }
+    ],
+    options: [
+      { id: 'd26_cucumber_1', label: '1봉 (3개입)', price: 3000, stock: 10 }
+    ]
+  },
+  {
+    id: 'd26_broccoli',
+    date: '12/26 (토)',
+    category: '새벽과일',
+    title: '노마진 세일! 제주 한림 브로콜리 🥦',
+    badge: '‼ 단돈 1,000원! 토요일 서비스 특가 ‼',
+    img: 'images/26-10-broccoli.jpg',
+    desc: '🌟 6개 한정! 한정수량 소진 시 조기마감 🌟\n\n싱싱한 제주 한림 브로콜리가 단돈 천 원!!\n마진 없죠~ㅋㅋㅋ 이것도 밍구네 토요일 서비스예용~💚\n딱 6개뿐이니 서둘러 챙겨주세요!\n\n• 1개: 1,000원',
+    gallery: [
+      { src: 'images/26-10-broccoli.jpg', cap: '🥦 노마진 세일! 제주 한림 브로콜리 (1개) — 1,000원' }
+    ],
+    options: [
+      { id: 'd26_broccoli_1', label: '1개', price: 1000, stock: 6 }
+    ]
+  }
+];
 
 let hiddenMap = {};
 let stocksLoaded = false;
