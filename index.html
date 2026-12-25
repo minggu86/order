@@ -131,14 +131,32 @@ body {
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  cursor: pointer;
+}
+.thumb-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
 }
 .thumb {
   width: 78px;
   height: 78px;
   border-radius: 12px;
   object-fit: cover;
-  flex-shrink: 0;
   background: var(--fill);
+  display: block;
+}
+.thumb-more {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  background: rgba(17, 24, 39, 0.75);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
 }
 .product-meta {
   flex: 1;
@@ -163,6 +181,11 @@ body {
   font-size: 12px;
   color: var(--sub);
   font-weight: 600;
+}
+.detail-hint {
+  color: var(--accent);
+  font-weight: 700;
+  margin-left: 6px;
 }
 
 .opt-list {
@@ -358,6 +381,138 @@ body {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* 상세 모달 */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--card);
+  z-index: 50;
+  display: none;
+  flex-direction: column;
+}
+.modal-backdrop.open { display: flex; }
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-close-x {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--sub);
+  font-size: 22px;
+  cursor: pointer;
+  line-height: 1;
+}
+.modal-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 24px;
+}
+.modal-inner {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.modal-hero-img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  display: block;
+  background: var(--fill);
+}
+.modal-body {
+  padding: 16px;
+}
+.modal-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 6px;
+}
+.modal-price-range {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.modal-date {
+  font-size: 13px;
+  color: var(--sub);
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-sec-title {
+  font-size: 15px;
+  font-weight: 800;
+  margin: 0 0 10px;
+}
+.modal-desc {
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-line;
+  margin-bottom: 18px;
+}
+.modal-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gallery-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.gallery-item img {
+  width: 100%;
+  display: block;
+}
+.gallery-cap {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.modal-footer {
+  border-top: 1px solid var(--line);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--card);
+}
+.modal-footer-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  gap: 8px;
+}
+.btn-close {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-select-opt {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
 </style>
 </head>
 <body>
@@ -426,6 +581,33 @@ body {
   </div>
 </div>
 
+<!-- 상품 상세 모달 -->
+<div class="modal-backdrop" id="detail-modal">
+  <div class="modal-header">
+    <button class="modal-close-x" type="button" onclick="closeDetail()" aria-label="닫기">×</button>
+  </div>
+  <div class="modal-scroll">
+    <div class="modal-inner">
+      <img class="modal-hero-img" id="modal-hero-img" src="" alt="">
+      <div class="modal-body">
+        <h2 class="modal-title" id="modal-title"></h2>
+        <div class="modal-price-range" id="modal-price-range"></div>
+        <div class="modal-date" id="modal-date">행사일 26-12-25 (금) · 야당동 매장 방문 수령</div>
+        <div class="modal-sec-title">상세 정보</div>
+        <div class="modal-desc" id="modal-desc"></div>
+        <div class="modal-sec-title" id="modal-gallery-title" style="display:none;">상품·옵션별 사진</div>
+        <div class="modal-gallery" id="modal-gallery"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <div class="modal-footer-inner">
+      <button class="btn-close" type="button" onclick="closeDetail()">닫기</button>
+      <button class="btn-select-opt" type="button" onclick="selectFromDetail()">옵션 선택하기</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const PRODUCTS = [
   {
@@ -434,6 +616,11 @@ const PRODUCTS = [
     title: '설향딸기 특가 🍓',
     badge: '‼ 향긋한 과즙 가득! 크기별로 골라 담아가세요 ‼',
     img: 'images/06-wangteuk.jpg',
+    desc: '🌟 한정수량 🌟 주문 후 취소불가 ❌\n\n오늘은 크리스마스 당일 💗\n오늘 아침 새벽시장에서 직접 보고 골라온 싱싱한 설향딸기예요!\n\n• 맛도리 왕특 (1팩 · 1층): 큼직하고 과즙이 꽉 찬 특사이즈\n• 순창 작목반장 타이벡 (1팩 · 2층): 당도 높고 알찬 2층 포장',
+    gallery: [
+      { src: 'images/06-wangteuk.jpg', cap: '🍓 옵션 1: 맛도리 왕특 (1팩 · 1층) — 13,500원' },
+      { src: 'images/07-taivek.jpg', cap: '🍓 옵션 2: 순창 작목반장 타이벡 (1팩 · 2층) — 12,500원' }
+    ],
     options: [
       { id: 'wangteuk', label: '맛도리 왕특 (1팩 · 1층)', price: 13500, stock: 14 },
       { id: 'taivek', label: '순창 작목반장 타이벡 (1팩 · 2층)', price: 12500, stock: 36 }
@@ -445,6 +632,10 @@ const PRODUCTS = [
     title: '고당도 감숙왕 낱개 바나나 🍌',
     badge: '‼ 역마진 특가! 아이들 간식으로 최고 ‼',
     img: 'images/01-banana.jpg',
+    desc: '🌟 역마진 새벽특가 🌟\n달콤하고 쫀득한 고당도 감숙왕 바나나를 7개 1봉으로 알차게 담았어요!\n아이들 간식·아침 식사 대용으로 딱이에요.',
+    gallery: [
+      { src: 'images/01-banana.jpg', cap: '🍌 고당도 감숙왕 낱개 바나나 (1봉 7개) — 1,000원' }
+    ],
     options: [
       { id: 'banana_1', label: '1봉 (7개)', price: 1000, stock: 30 }
     ]
@@ -455,6 +646,11 @@ const PRODUCTS = [
     title: '말랑쫀득 곶감말랭이 & 감 반건시 🟠',
     badge: '‼ 개별 포장으로 간편하고 쫀득한 단맛 ‼',
     img: 'images/02-godgam.jpg',
+    desc: '쫀득하고 달콤한 겨울 대표 주전부리!\n• 곶감말랭이 (1봉): 먹기 좋게 썰려 있어 간편해요\n• 감 반건시 (1팩 · 5팩 한정): 속이 촉촉하고 부드러운 반건시',
+    gallery: [
+      { src: 'images/02-godgam.jpg', cap: '🟠 옵션 1: 곶감말랭이 (1봉) — 5,000원' },
+      { src: 'images/03-bangeonsi.jpg', cap: '🟠 옵션 2: 감 반건시 (1팩 · 5팩 한정) — 5,000원' }
+    ],
     options: [
       { id: 'godgam_1', label: '곶감말랭이 (1봉)', price: 5000, stock: 20 },
       { id: 'bangeonsi_1', label: '감 반건시 (1팩 · 5팩 한정)', price: 5000, stock: 5 }
@@ -466,6 +662,10 @@ const PRODUCTS = [
     title: '맛도리 유레카 블루베리 🫐',
     badge: '‼ 알알이 톡톡! 요거트·케이크 토핑 추천 ‼',
     img: 'images/04-blueberry.jpg',
+    desc: '알이 굵고 탱글탱글한 유레카 품종 블루베리예요.\n2팩 1세트 구성이라 온 가족이 넉넉하게 드시기 좋아요!',
+    gallery: [
+      { src: 'images/04-blueberry.jpg', cap: '🫐 맛도리 유레카 블루베리 (2팩 1세트) — 10,000원' }
+    ],
     options: [
       { id: 'blueberry_2', label: '2팩 1세트', price: 10000, stock: 12 }
     ]
@@ -476,6 +676,11 @@ const PRODUCTS = [
     title: '큐티스 만다린 & 중문 황제 감귤 🍊',
     badge: '‼ 신맛 없이 달달한 고당도 시트러스 ‼',
     img: 'images/08-gamgyul.jpg',
+    desc: '아이들도 까먹기 좋은 달달한 감귤류 2종!\n• 큐티스 만다린 1봉 (900g 이내): 껍질이 얇고 새콤달콤\n• 중문 앤 황제 감귤 1봉 (2kg): 묵직하고 과즙 풍부한 제주 감귤',
+    gallery: [
+      { src: 'images/08-gamgyul.jpg', cap: '🍊 옵션 1: 중문 앤 황제 감귤 (2kg) — 14,000원' },
+      { src: 'images/05-mandarin.jpg', cap: '🍊 옵션 2: 큐티스 만다린 (900g 이내) — 6,500원' }
+    ],
     options: [
       { id: 'mandarin_1', label: '큐티스 만다린 1봉 (900g 이내)', price: 6500, stock: 25 },
       { id: 'gamgyul_2kg', label: '중문 앤 황제 감귤 1봉 (2kg)', price: 14000, stock: 18 }
@@ -487,6 +692,8 @@ const PRODUCTS = [
     title: '난각번호 1번 자연방목 유정란 🥚',
     badge: '‼ 12/30(수) 수령 · 동물복지 무항생제 ‼',
     img: 'images/07-taivek.jpg',
+    desc: '12월 30일(수) 매장 수령 공구 상품입니다.\n• 유정초란 1판 (30구): 9,500원\n• 유정란 특대란 1판 (30구): 11,900원',
+    gallery: [],
     options: [
       { id: 'egg_cho', label: '유정초란 1판 (30구)', price: 9500, stock: 20 },
       { id: 'egg_teuk', label: '유정란 특대란 1판 (30구)', price: 11900, stock: 20 }
@@ -495,6 +702,7 @@ const PRODUCTS = [
 ];
 
 let activeCat = '전체';
+let currentDetailId = null;
 let stocks = JSON.parse(localStorage.getItem('minggu_stocks_v2') || 'null') || {};
 let cart = {};
 PRODUCTS.forEach(p => p.options.forEach(o => {
@@ -546,6 +754,7 @@ function render() {
     });
 
     const card = document.createElement('div');
+    card.id = 'prod-' + p.id;
     card.className = 'product-card' + (prodSelected ? ' has-selected' : '');
     let optsHtml = p.options.map(o => {
       const q = cart[o.id] || 0;
@@ -569,13 +778,17 @@ function render() {
       `;
     }).join('');
 
+    const photoBadge = p.gallery && p.gallery.length > 1 ? `<span class="thumb-more">사진 ${p.gallery.length}</span>` : '';
     card.innerHTML = `
-      <div class="product-head">
-        <img class="thumb" src="${p.img}" alt="${p.title}">
+      <div class="product-head" onclick="openDetail('${p.id}')">
+        <div class="thumb-wrap">
+          <img class="thumb" src="${p.img}" alt="${p.title}">
+          ${photoBadge}
+        </div>
         <div class="product-meta">
           <div class="quote-bar">${p.badge}</div>
           <div class="product-title">${p.title}</div>
-          <div class="product-remain">${prodRemain}개 남았어요!</div>
+          <div class="product-remain">${prodRemain}개 남았어요! <span class="detail-hint">상세·사진 더보기 ›</span></div>
         </div>
       </div>
       <div class="opt-list">${optsHtml}</div>
@@ -586,6 +799,51 @@ function render() {
   document.getElementById('total-count').textContent = totalQty > 0 ? `${totalQty}개 선택됨` : '선택한 상품 없음';
   document.getElementById('total-amount').textContent = fmt(totalAmt);
   document.getElementById('submit-btn').disabled = totalQty === 0;
+}
+
+function openDetail(prodId) {
+  const p = PRODUCTS.find(x => x.id === prodId);
+  if (!p) return;
+  currentDetailId = prodId;
+
+  document.getElementById('modal-hero-img').src = p.img;
+  document.getElementById('modal-title').textContent = p.title;
+  const prices = p.options.map(o => o.price);
+  const minP = Math.min(...prices), maxP = Math.max(...prices);
+  document.getElementById('modal-price-range').textContent = minP === maxP ? fmt(minP) : `${fmt(minP)} ~ ${fmt(maxP)}`;
+  document.getElementById('modal-desc').textContent = p.desc || '';
+
+  const gal = document.getElementById('modal-gallery');
+  const galTitle = document.getElementById('modal-gallery-title');
+  gal.innerHTML = '';
+  if (p.gallery && p.gallery.length > 0) {
+    galTitle.style.display = 'block';
+    p.gallery.forEach(g => {
+      const item = document.createElement('div');
+      item.className = 'gallery-item';
+      item.innerHTML = `<img src="${g.src}" alt="${g.cap}"><div class="gallery-cap">${g.cap}</div>`;
+      gal.appendChild(item);
+    });
+  } else {
+    galTitle.style.display = 'none';
+  }
+
+  document.getElementById('detail-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+  document.getElementById('detail-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function selectFromDetail() {
+  const id = currentDetailId;
+  closeDetail();
+  if (id) {
+    const el = document.getElementById('prod-' + id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 
 function chg(id, delta) {
