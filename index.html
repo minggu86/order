@@ -860,16 +860,19 @@ const API_URL = 'https://script.google.com/macros/s/AKfycby-q1Mgf9boe9EY3XcdXERg
 const EVENTS = [
   {
     id: '12/25 (금)',
+    ymd: '2026-12-25',
     title: '🎄 12/25 (금) 크리스마스 새벽특가',
     meta: '⏰ 새벽특가 마감: <strong>오전 11시 30분까지</strong><br>🏪 단축영업: <strong>오전 10시 ~ 오후 6시</strong>'
   },
   {
     id: '12/30 (수)',
+    ymd: '2026-12-30',
     title: '📦 12/30 (수) 수령 공구 모음',
     meta: '⏰ 주문마감: <strong>일요일(12/28) 저녁 9시까지</strong><br>🏪 수령시간: <strong>오전 10시 ~ 오후 9시 (입고 후 공지)</strong>'
   },
   {
     id: '12/31 (목)',
+    ymd: '2026-12-31',
     title: '🍲 12/31 (목) 연말·새해 수령 공구',
     meta: '⏰ 주문마감: <strong>품목별 상이 (토 오전 9시 / 일 밤 9시)</strong><br>🏪 수령시간: <strong>오전 10시 ~ 오후 9시 (입고 후 공지)</strong>'
   }
@@ -1047,7 +1050,16 @@ const PRODUCTS = [
   }
 ];
 
-let activeDate = EVENTS[0].id;
+function getTodayKstYmd() {
+  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function getActiveEvents() {
+  const today = getTodayKstYmd();
+  return EVENTS.filter(ev => !ev.ymd || ev.ymd >= today);
+}
+
+let activeDate = (getActiveEvents()[0] && getActiveEvents()[0].id) || '';
 let activeCat = '전체';
 let currentDetailId = null;
 let stocks = JSON.parse(localStorage.getItem('minggu_stocks_v3') || 'null') || {};
@@ -1147,7 +1159,11 @@ function closeSoldOut() {
 function renderDates() {
   const el = document.getElementById('date-strip');
   el.innerHTML = '';
-  EVENTS.forEach(ev => {
+  const activeEvs = getActiveEvents();
+  if (!activeEvs.some(e => e.id === activeDate)) {
+    activeDate = (activeEvs[0] && activeEvs[0].id) || '';
+  }
+  activeEvs.forEach(ev => {
     const cnt = getVisibleProductsForDate(ev.id).length;
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -1161,9 +1177,14 @@ function renderDates() {
     el.appendChild(btn);
   });
 
-  const curEv = EVENTS.find(e => e.id === activeDate) || EVENTS[0];
-  document.getElementById('hero-title').textContent = curEv.title;
-  document.getElementById('hero-meta').innerHTML = curEv.meta;
+  const curEv = activeEvs.find(e => e.id === activeDate);
+  if (curEv) {
+    document.getElementById('hero-title').textContent = curEv.title;
+    document.getElementById('hero-meta').innerHTML = curEv.meta;
+  } else {
+    document.getElementById('hero-title').textContent = '🍓 밍구네 과일가게 주문서';
+    document.getElementById('hero-meta').innerHTML = '현재 진행 중인 주문서가 없습니다.<br>곧 새로운 특가로 찾아올게요!';
+  }
 }
 
 function renderCats(dateProducts) {
