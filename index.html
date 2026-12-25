@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>밍구네 과일가게 주문서</title>
+<style>
+:root {
+  --bg: #F5F6F8;
+  --card: #FFFFFF;
+  --line: #E6E8EC;
+  --fill: #F2F4F7;
+  --text: #111827;
+  --sub: #6B7280;
+  --muted: #9CA3AF;
+  --accent: #2563EB;
+  --accent-soft: #EFF6FF;
+  --red: #E11D48;
+  --red-soft: #FFF1F2;
+  --green: #059669;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --card: #1B1E24;
+    --line: #2A2E37;
+    --fill: #242832;
+    --text: #F3F4F6;
+    --sub: #9CA3AF;
+    --muted: #6B7280;
+    --accent: #60A5FA;
+    --accent-soft: rgba(96, 165, 250, 0.14);
+    --red: #FB7185;
+    --red-soft: rgba(251, 113, 133, 0.14);
+    --green: #34D399;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  -webkit-tap-highlight-color: transparent;
+  padding-bottom: calc(108px + env(safe-area-inset-bottom));
+}
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 14px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sample-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.reset-link {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px;
+}
+.hero {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+}
+.notice-strip {
+  background: var(--fill);
+  border-left: 3px solid var(--accent);
+  padding: 8px 10px;
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+.hero h1 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-meta {
+  font-size: 13px;
+  color: var(--sub);
+  line-height: 1.5;
+}
+.hero-meta strong { color: var(--red); }
+
+.section-title {
+  font-size: 15px;
+  font-weight: 800;
+  margin: 6px 2px 2px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.section-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sub);
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.item-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: border-color 0.15s;
+}
+.item-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.item-card.soldout {
+  opacity: 0.55;
+}
+.thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--fill);
+}
+.item-info {
+  flex: 1;
+  min-width: 0;
+}
+.item-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+.item-unit {
+  font-size: 12px;
+  color: var(--sub);
+  margin-bottom: 4px;
+}
+.item-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.item-price {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+.item-stock {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+}
+.item-stock.low { color: var(--red); }
+
+.stepper {
+  display: flex;
+  align-items: center;
+  background: var(--fill);
+  border-radius: 10px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.step-btn {
+  width: 36px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-btn:active { background: var(--line); }
+.step-btn:disabled { color: var(--muted); cursor: not-allowed; }
+.step-qty {
+  min-width: 34px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.form-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.req { color: var(--red); }
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.pay-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pay-opt {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pay-opt.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  z-index: 20;
+}
+.bottom-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.total-box .total-label {
+  font-size: 12px;
+  color: var(--sub);
+}
+.total-box .total-amount {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+}
+.submit-btn {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.submit-btn:disabled {
+  background: var(--muted);
+  cursor: not-allowed;
+}
+
+.error-msg {
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 600;
+  display: none;
+}
+.receipt-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+}
+.receipt-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--green);
+  margin: 0;
+}
+.receipt-list {
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.again-btn {
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sample-badge">
+    <span>🍓 파주 야당동 밍구네 과일가게</span>
+    <span>매장 방문 수령 전용</span>
+  </div>
+
+  <div id="order-view">
+    <div class="hero" style="margin-bottom: 12px;">
+      <div class="notice-strip">‼ 오늘은 감사의 마음을 담아 전 품목 서비스 특가 ‼</div>
+      <h1>🎄 12/25 밍구네 크리스마스 새벽특가</h1>
+      <div class="hero-meta">
+        ⏰ 주문 마감: <strong>오전 11시 30분까지</strong><br>
+        🏪 매장 방문 수령 (오늘 단축영업 <strong>오후 6시 마감</strong>)
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>상품 선택</span>
+      <span class="section-sub">원하시는 수량을 + 눌러주세요</span>
+    </div>
+
+    <div class="item-list" id="item-list" style="margin-top: 8px; margin-bottom: 14px;"></div>
+
+    <div class="section-title" style="margin-bottom: 8px;">
+      <span>주문자 정보</span>
+    </div>
+
+    <div class="form-card">
+      <div class="field">
+        <label>주문자 이름 (밴드 닉네임) <span class="req">*</span></label>
+        <input class="input" id="buyer-name" type="text" placeholder="예) 밍구맘">
+      </div>
+      <div class="field">
+        <label>연락처 뒷자리 4자리 <span class="req">*</span></label>
+        <input class="input" id="buyer-phone" type="tel" maxlength="4" placeholder="예) 1234">
+      </div>
+      <div class="field">
+        <label>결제 방법 <span class="req">*</span></label>
+        <div class="pay-row">
+          <button type="button" class="pay-opt active" data-pay="계좌이체" onclick="setPay(this)">계좌이체</button>
+          <button type="button" class="pay-opt" data-pay="현장 이체·현금결제" onclick="setPay(this)">현장 이체·현금결제</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>비고</label>
+        <input class="input" id="buyer-note" type="text" placeholder="남기실 말씀이 있으면 적어주세요">
+      </div>
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+  </div>
+
+  <div class="receipt-card" id="receipt-view">
+    <h2 class="receipt-title">✅ 주문이 접수되었어요!</h2>
+    <div id="receipt-meta" style="font-size:14px; color:var(--sub); line-height:1.5;"></div>
+    <div class="receipt-list" id="receipt-items"></div>
+    <div class="receipt-row" style="font-size:17px; font-weight:800;">
+      <span>총 결제 금액</span>
+      <span id="receipt-total" style="color:var(--accent);"></span>
+    </div>
+    <div style="background:var(--fill); padding:12px; border-radius:10px; font-size:13px; line-height:1.5;">
+      실제 운영 시에는 이 내역이 <strong>사장님 구글 시트</strong>로 바로 저장되고,<br>
+      남은 재고도 즉시 차감되어 다른 손님 화면에 반영돼요!
+    </div>
+    <button class="again-btn" type="button" onclick="backToOrder()">← 돌아가서 재고 차감된 화면 보기</button>
+  </div>
+</div>
+
+<div class="bottom-bar" id="bottom-bar">
+  <div class="bottom-inner">
+    <div class="total-box">
+      <div class="total-label" id="total-count">선택한 상품 없음</div>
+      <div class="total-amount" id="total-amount">0원</div>
+    </div>
+    <button class="submit-btn" id="submit-btn" type="button" disabled onclick="submitOrder()">주문하기</button>
+  </div>
+</div>
+
+<script>
+const INITIAL_ITEMS = [
+  { id: 'banana', name: '고당도 감숙왕 낱개 바나나', unit: '1봉 (7개)', price: 1000, stock: 30, img: 'images/01-banana.jpg' },
+  { id: 'godgam', name: '말랑쫀득 곶감말랭이', unit: '1봉', price: 5000, stock: 20, img: 'images/02-godgam.jpg' },
+  { id: 'bangeonsi', name: '쫀득말랑 감 반건시', unit: '1팩 (한정)', price: 5000, stock: 5, img: 'images/03-bangeonsi.jpg' },
+  { id: 'blueberry', name: '맛도리 유레카 블루베리', unit: '2팩 (1세트)', price: 10000, stock: 12, img: 'images/04-blueberry.jpg' },
+  { id: 'mandarin', name: '큐티스 만다린', unit: '1봉 (900g 이내)', price: 6500, stock: 25, img: 'images/05-mandarin.jpg' },
+  { id: 'wangteuk', name: '맛도리 왕특 설향딸기', unit: '1팩 (1층)', price: 13500, stock: 14, img: 'images/06-wangteuk.jpg' },
+  { id: 'taivek', name: '순창 작목반장 타이벡 설향딸기', unit: '1팩 (2층)', price: 12500, stock: 36, img: 'images/07-taivek.jpg' },
+  { id: 'gamgyul', name: '고당도 중문 앤 황제 감귤', unit: '1봉 (2kg)', price: 14000, stock: 18, img: 'images/08-gamgyul.jpg' }
+];
+
+let stocks = JSON.parse(localStorage.getItem('sample_stocks_v1') || 'null');
+if (!stocks) {
+  stocks = {};
+  INITIAL_ITEMS.forEach(it => stocks[it.id] = it.stock);
+}
+let cart = {};
+INITIAL_ITEMS.forEach(it => cart[it.id] = 0);
+let payMethod = '계좌이체';
+
+function fmt(n) {
+  return n.toLocaleString('ko-KR') + '원';
+}
+
+function render() {
+  const list = document.getElementById('item-list');
+  list.innerHTML = '';
+  let totalQty = 0;
+  let totalAmt = 0;
+
+  INITIAL_ITEMS.forEach(it => {
+    const qty = cart[it.id] || 0;
+    const avail = stocks[it.id] ?? it.stock;
+    const remain = Math.max(0, avail - qty);
+    totalQty += qty;
+    totalAmt += qty * it.price;
+
+    const card = document.createElement('div');
+    card.className = 'item-card' + (qty > 0 ? ' selected' : '') + (avail === 0 ? ' soldout' : '');
+    card.innerHTML = `
+      <img class="thumb" src="${it.img}" alt="${it.name}">
+      <div class="item-info">
+        <div class="item-name">${it.name}</div>
+        <div class="item-unit">${it.unit}</div>
+        <div class="item-price-row">
+          <span class="item-price">${fmt(it.price)}</span>
+          <span class="item-stock ${remain <= 5 ? 'low' : ''}">
+            ${avail === 0 ? '품절' : `(재고: ${remain}개)`}
+          </span>
+        </div>
+      </div>
+      <div class="stepper">
+        <button class="step-btn" type="button" ${qty <= 0 ? 'disabled' : ''} onclick="chg('${it.id}', -1)">−</button>
+        <div class="step-qty">${qty}개</div>
+        <button class="step-btn" type="button" ${remain <= 0 ? 'disabled' : ''} onclick="chg('${it.id}', 1)">+</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+
+  document.getElementById('total-count').textContent = totalQty > 0 ? `${totalQty}개 선택됨` : '선택한 상품 없음';
+  document.getElementById('total-amount').textContent = fmt(totalAmt);
+  document.getElementById('submit-btn').disabled = totalQty === 0;
+}
+
+function chg(id, delta) {
+  const cur = cart[id] || 0;
+  const avail = stocks[id] ?? 0;
+  const next = cur + delta;
+  if (next < 0 || next > avail) return;
+  cart[id] = next;
+  render();
+}
+
+function setPay(btn) {
+  document.querySelectorAll('.pay-opt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  payMethod = btn.dataset.pay;
+}
+
+function submitOrder() {
+  const name = document.getElementById('buyer-name').value.trim();
+  const phone = document.getElementById('buyer-phone').value.trim();
+  const note = document.getElementById('buyer-note').value.trim();
+  const err = document.getElementById('error-msg');
+
+  if (!name) {
+    err.textContent = '주문자 이름(밴드 닉네임)을 입력해 주세요.';
+    err.style.display = 'block';
+    return;
+  }
+  if (!/^\d{4}$/.test(phone)) {
+    err.textContent = '연락처 뒷자리 4자리 숫자를 입력해 주세요.';
+    err.style.display = 'block';
+    return;
+  }
+  err.style.display = 'none';
+
+  const rItems = document.getElementById('receipt-items');
+  rItems.innerHTML = '';
+  let total = 0;
+
+  INITIAL_ITEMS.forEach(it => {
+    const q = cart[it.id] || 0;
+    if (q > 0) {
+      stocks[it.id] = Math.max(0, (stocks[it.id] ?? it.stock) - q);
+      total += q * it.price;
+      const row = document.createElement('div');
+      row.className = 'receipt-row';
+      row.innerHTML = `<span>${it.name} × ${q}개</span><strong>${fmt(q * it.price)}</strong>`;
+      rItems.appendChild(row);
+    }
+    cart[it.id] = 0;
+  });
+
+  localStorage.setItem('sample_stocks_v1', JSON.stringify(stocks));
+  document.getElementById('receipt-meta').innerHTML =
+    `주문자: <strong>${name}</strong> (${phone})<br>결제: ${payMethod}` + (note ? `<br>비고: ${note}` : '');
+  document.getElementById('receipt-total').textContent = fmt(total);
+
+  document.getElementById('order-view').style.display = 'none';
+  document.getElementById('bottom-bar').style.display = 'none';
+  document.getElementById('receipt-view').style.display = 'flex';
+  window.scrollTo(0, 0);
+}
+
+function backToOrder() {
+  document.getElementById('receipt-view').style.display = 'none';
+  document.getElementById('order-view').style.display = 'block';
+  document.getElementById('bottom-bar').style.display = 'block';
+  render();
+}
+
+function resetDemo() {
+  INITIAL_ITEMS.forEach(it => {
+    stocks[it.id] = it.stock;
+    cart[it.id] = 0;
+  });
+  localStorage.setItem('sample_stocks_v1', JSON.stringify(stocks));
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
