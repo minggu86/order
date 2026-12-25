@@ -168,6 +168,34 @@ body {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
+.product-card.is-soldout {
+  background: var(--fill);
+  opacity: 0.68;
+}
+.product-card.is-soldout .thumb {
+  filter: grayscale(0.75);
+}
+.product-card.is-soldout .product-title {
+  color: var(--quiet);
+}
+.soldout-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(107, 112, 120, 0.16);
+  color: var(--quiet);
+  margin-left: 4px;
+}
+.opt-row.is-soldout {
+  opacity: 0.58;
+  background: var(--fill);
+}
+.opt-row.is-soldout .opt-name {
+  text-decoration: line-through;
+  color: var(--quiet);
+}
 .product-head {
   display: flex;
   gap: 12px;
@@ -1068,12 +1096,28 @@ function applyStocks(serverStocks, rerender) {
   return changed;
 }
 
+let hiddenMap = {};
+
+function getVisibleOptions(p) {
+  return (p.options || []).filter(o => !hiddenMap[o.id]);
+}
+
+function getVisibleProductsForDate(dateId) {
+  return PRODUCTS.filter(p => p.date === dateId && getVisibleOptions(p).length > 0);
+}
+
 function loadStocks() {
   if (!API_URL) return Promise.resolve();
   return fetch(API_URL, { method: 'GET', cache: 'no-store' })
     .then(r => r.json())
     .then(data => {
-      if (data && data.ok) applyStocks(data.stocks);
+      if (data && data.ok) {
+        if (data.hidden) hiddenMap = data.hidden;
+        Object.keys(hiddenMap).forEach(id => {
+          if (hiddenMap[id] && cart[id]) delete cart[id];
+        });
+        applyStocks(data.stocks);
+      }
     })
     .catch(() => {});
 }
@@ -1104,7 +1148,7 @@ function renderDates() {
   const el = document.getElementById('date-strip');
   el.innerHTML = '';
   EVENTS.forEach(ev => {
-    const cnt = PRODUCTS.filter(p => p.date === ev.id).length;
+    const cnt = getVisibleProductsForDate(ev.id).length;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'date-tab' + (activeDate === ev.id ? ' active' : '');
@@ -1141,7 +1185,7 @@ function renderCats(dateProducts) {
 
 function render() {
   renderDates();
-  const dateProducts = PRODUCTS.filter(p => p.date === activeDate);
+  const dateProducts = getVisibleProductsForDate(activeDate);
   renderCats(dateProducts);
 
   const list = document.getElementById('product-list');
@@ -1156,35 +1200,40 @@ function render() {
 
   const visible = activeCat === '전체' ? dateProducts : dateProducts.filter(p => p.category === activeCat);
   visible.forEach(p => {
+    const visibleOpts = getVisibleOptions(p);
     let prodRemain = 0;
+    let prodAvailTotal = 0;
     let prodSelected = false;
-    p.options.forEach(o => {
+    visibleOpts.forEach(o => {
       const q = cart[o.id] || 0;
       const avail = stocks[o.id] ?? o.stock;
+      prodAvailTotal += avail;
       prodRemain += Math.max(0, avail - q);
       if (q > 0) prodSelected = true;
     });
+    const isCardSoldout = prodAvailTotal === 0;
 
     const card = document.createElement('div');
     card.id = 'prod-' + p.id;
-    card.className = 'product-card' + (prodSelected ? ' has-selected' : '');
-    let optsHtml = p.options.map(o => {
+    card.className = 'product-card' + (prodSelected ? ' has-selected' : '') + (isCardSoldout ? ' is-soldout' : '');
+    let optsHtml = visibleOpts.map(o => {
       const q = cart[o.id] || 0;
       const avail = stocks[o.id] ?? o.stock;
       const rem = Math.max(0, avail - q);
+      const isOptSoldout = avail === 0;
       return `
-        <div class="opt-row ${q > 0 ? 'selected' : ''}">
+        <div class="opt-row ${q > 0 ? 'selected' : ''} ${isOptSoldout ? 'is-soldout' : ''}">
           <div class="opt-info">
             <div class="opt-name">${o.label}</div>
             <div class="opt-sub">
               <span class="opt-price">${fmt(o.price)}</span>
-              <span class="opt-stock ${rem <= 5 ? 'low' : ''}"> · ${avail === 0 ? '품절' : `재고: ${rem}개`}</span>
+              <span class="opt-stock ${rem <= 5 ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : `재고: ${rem}개`}</span>
             </div>
           </div>
           <div class="stepper">
-            <button class="step-btn" type="button" ${q <= 0 ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
+            <button class="step-btn" type="button" ${q <= 0 || isOptSoldout ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
             <div class="step-qty">${q}개</div>
-            <button class="step-btn" type="button" ${rem <= 0 ? 'disabled' : ''} onclick="chg('${o.id}', 1)">+</button>
+            <button class="step-btn" type="button" ${rem <= 0 || isOptSoldout ? 'disabled' : ''} onclick="chg('${o.id}', 1)">+</button>
           </div>
         </div>
       `;
@@ -1198,9 +1247,9 @@ function render() {
           ${photoBadge}
         </div>
         <div class="product-meta">
-          <div class="quote-bar">${p.badge}</div>
+          <div class="quote-bar">${p.badge}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
           <div class="product-title">${p.title}</div>
-          <div class="product-remain">${prodRemain}개 남았어요! <span class="detail-hint">상세·사진 더보기 ›</span></div>
+          <div class="product-remain">${isCardSoldout ? '마감된 상품입니다' : `${prodRemain}개 남았어요!`} <span class="detail-hint">상세·사진 더보기 ›</span></div>
         </div>
       </div>
       <div class="opt-list">${optsHtml}</div>
