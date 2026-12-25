@@ -742,7 +742,21 @@ body {
       <span>총 결제 금액</span>
       <span id="receipt-total" style="color:var(--accent);"></span>
     </div>
+    <button class="again-btn" type="button" style="background:var(--accent-soft); color:var(--accent); border-color:var(--accent);" onclick="openLookupFromDone()">🔍 나의 주문 확인하기</button>
     <button class="again-btn" type="button" onclick="backToOrder()">← 돌아가기</button>
+  </div>
+</div>
+
+<!-- 주문 완료 감사 팝업 모달 -->
+<div class="soldout-backdrop" id="done-modal">
+  <div class="soldout-card" role="dialog" aria-modal="true" aria-labelledby="done-title">
+    <div class="soldout-emoji">🎉</div>
+    <h2 class="soldout-title" id="done-title">주문해주셔서 감사합니다^^</h2>
+    <div class="soldout-desc" id="done-desc" style="margin-bottom:16px;">주문이 정상적으로 접수되었어요.<br>수령 시간에 매장에서 뵙겠습니다!</div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="submit-btn" type="button" style="width:100%;" onclick="openLookupFromDone()">🔍 나의 주문 확인하기</button>
+      <button class="soldout-ok" type="button" style="background:var(--fill); color:var(--text);" onclick="closeDoneModal()">영수증 확인</button>
+    </div>
   </div>
 </div>
 
@@ -1286,6 +1300,24 @@ function showReceipt(name, phone, note, items, serverTotal) {
   document.getElementById('bottom-bar').style.display = 'none';
   document.getElementById('receipt-view').style.display = 'flex';
   window.scrollTo(0, 0);
+
+  document.getElementById('done-desc').innerHTML =
+    `<strong>${escapeHtml(name)}</strong>님 주문이 정상 접수되었어요.<br>총 결제 금액: <strong style="color:var(--accent);">${fmt(total)}</strong>`;
+  document.getElementById('done-modal').classList.add('open');
+}
+
+function closeDoneModal() {
+  document.getElementById('done-modal').classList.remove('open');
+}
+
+function openLookupFromDone() {
+  closeDoneModal();
+  const n = document.getElementById('buyer-name').value.trim();
+  const p = document.getElementById('buyer-phone').value.trim();
+  document.getElementById('lookup-name').value = n;
+  document.getElementById('lookup-phone').value = p;
+  document.getElementById('lookup-modal').classList.add('open');
+  if (n && p) runLookup();
 }
 
 function submitOrder() {
