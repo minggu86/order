@@ -64,6 +64,47 @@ body {
   justify-content: space-between;
   gap: 8px;
 }
+
+/* 날짜별 수령 탭 */
+.date-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+.date-strip::-webkit-scrollbar { display: none; }
+.date-tab {
+  flex: 0 0 auto;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  border-radius: 14px;
+  padding: 8px 14px;
+  cursor: pointer;
+  text-align: center;
+  min-width: 96px;
+}
+.date-tab .d-main {
+  font-size: 13px;
+  font-weight: 800;
+}
+.date-tab .d-sub {
+  font-size: 11px;
+  color: var(--sub);
+  margin-top: 2px;
+  font-weight: 600;
+}
+.date-tab.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.date-tab.active .d-sub {
+  color: var(--accent);
+}
+
 .hero {
   background: var(--card);
   border-radius: 16px;
@@ -72,7 +113,7 @@ body {
 }
 .hero h1 {
   margin: 0 0 6px;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -523,12 +564,11 @@ body {
   </div>
 
   <div id="order-view">
+    <div class="date-strip" id="date-strip" style="margin-bottom: 10px;"></div>
+
     <div class="hero" style="margin-bottom: 12px;">
-      <h1>🎄 12/25 밍구네 크리스마스 특가 & 공구</h1>
-      <div class="hero-meta">
-        ⏰ 새벽특가 마감: <strong>오전 11시 30분까지</strong><br>
-        🏪 오늘 단축영업: <strong>오전 10시 ~ 오후 6시</strong>
-      </div>
+      <h1 id="hero-title"></h1>
+      <div class="hero-meta" id="hero-meta"></div>
     </div>
 
     <div class="cat-strip" id="cat-strip" style="margin-bottom: 12px;"></div>
@@ -592,7 +632,7 @@ body {
       <div class="modal-body">
         <h2 class="modal-title" id="modal-title"></h2>
         <div class="modal-price-range" id="modal-price-range"></div>
-        <div class="modal-date" id="modal-date">행사일 26-12-25 (금) · 야당동 매장 방문 수령</div>
+        <div class="modal-date" id="modal-date"></div>
         <div class="modal-sec-title">상세 정보</div>
         <div class="modal-desc" id="modal-desc"></div>
         <div class="modal-sec-title" id="modal-gallery-title" style="display:none;">상품·옵션별 사진</div>
@@ -609,9 +649,29 @@ body {
 </div>
 
 <script>
+const EVENTS = [
+  {
+    id: '12/25 (금)',
+    title: '🎄 12/25 (금) 크리스마스 새벽특가',
+    meta: '⏰ 새벽특가 마감: <strong>오전 11시 30분까지</strong><br>🏪 단축영업: <strong>오전 10시 ~ 오후 6시</strong>'
+  },
+  {
+    id: '12/30 (수)',
+    title: '📦 12/30 (수) 수령 공구 모음',
+    meta: '⏰ 주문마감: <strong>일요일(12/28) 저녁 9시까지</strong><br>🏪 수령시간: <strong>오전 10시 ~ 오후 9시 (입고 후 공지)</strong>'
+  },
+  {
+    id: '12/31 (목)',
+    title: '🍲 12/31 (목) 연말·새해 수령 공구',
+    meta: '⏰ 주문마감: <strong>품목별 상이 (토 오전 9시 / 일 밤 9시)</strong><br>🏪 수령시간: <strong>오전 10시 ~ 오후 9시 (입고 후 공지)</strong>'
+  }
+];
+
 const PRODUCTS = [
+  // 12/25 (금)
   {
     id: 'seolhyang',
+    date: '12/25 (금)',
     category: '새벽과일',
     title: '설향딸기 특가 🍓',
     badge: '‼ 향긋한 과즙 가득! 크기별로 골라 담아가세요 ‼',
@@ -628,6 +688,7 @@ const PRODUCTS = [
   },
   {
     id: 'banana',
+    date: '12/25 (금)',
     category: '새벽과일',
     title: '고당도 감숙왕 낱개 바나나 🍌',
     badge: '‼ 역마진 특가! 아이들 간식으로 최고 ‼',
@@ -642,6 +703,7 @@ const PRODUCTS = [
   },
   {
     id: 'godgam',
+    date: '12/25 (금)',
     category: '새벽과일',
     title: '말랑쫀득 곶감말랭이 & 감 반건시 🟠',
     badge: '‼ 개별 포장으로 간편하고 쫀득한 단맛 ‼',
@@ -658,6 +720,7 @@ const PRODUCTS = [
   },
   {
     id: 'blueberry',
+    date: '12/25 (금)',
     category: '새벽과일',
     title: '맛도리 유레카 블루베리 🫐',
     badge: '‼ 알알이 톡톡! 요거트·케이크 토핑 추천 ‼',
@@ -672,6 +735,7 @@ const PRODUCTS = [
   },
   {
     id: 'citrus',
+    date: '12/25 (금)',
     category: '새벽과일',
     title: '큐티스 만다린 & 중문 황제 감귤 🍊',
     badge: '‼ 신맛 없이 달달한 고당도 시트러스 ‼',
@@ -686,13 +750,16 @@ const PRODUCTS = [
       { id: 'gamgyul_2kg', label: '중문 앤 황제 감귤 1봉 (2kg)', price: 14000, stock: 18 }
     ]
   },
+
+  // 12/30 (수)
   {
     id: 'egg',
+    date: '12/30 (수)',
     category: '공구',
     title: '난각번호 1번 자연방목 유정란 🥚',
     badge: '‼ 12/30(수) 수령 · 동물복지 무항생제 ‼',
     img: 'images/09-egg-pan.jpg',
-    desc: '12월 30일(수) 매장 수령 공구 상품입니다.\n• 유정초란 1판 (30구): 9,500원\n• 유정란 특대란 1판 (30구): 11,900원',
+    desc: '12월 30일(수) 매장 방문 수령 공구 상품입니다.\n무항생제·HACCP 인증 받은 신선한 난각 1번 유정란이에요!',
     gallery: [
       { src: 'images/09-egg-pan.jpg', cap: '🥚 무항생제·HACCP 인증 난각1번 30구' },
       { src: 'images/10-egg-yolk.jpg', cap: '🥚 탱글한 노른자 · 자연방목 유정란' }
@@ -701,12 +768,81 @@ const PRODUCTS = [
       { id: 'egg_cho', label: '유정초란 1판 (30구)', price: 9500, stock: 20 },
       { id: 'egg_teuk', label: '유정란 특대란 1판 (30구)', price: 11900, stock: 20 }
     ]
+  },
+  {
+    id: 'croissant',
+    date: '12/30 (수)',
+    category: '공구',
+    title: '신세계푸드 대용량 크로와상 생지 🥐',
+    badge: '‼ 2.25kg (약 40~50개) · 개당 약 300원 ‼',
+    img: 'images/11-croissant.jpg',
+    desc: '에어프라이어로 갓 구워 먹는 바삭한 크로와상!\n1봉 2.25kg 대용량이라 아이들 간식·브런치로 오래 두고 먹기 좋아요.',
+    gallery: [
+      { src: 'images/11-croissant.jpg', cap: '🥐 신세계푸드 크로와상 생지 2.25kg — 12,900원' }
+    ],
+    options: [
+      { id: 'croissant_1', label: '1봉 (2.25kg · 약 40~50개입)', price: 12900, stock: 15 }
+    ]
+  },
+  {
+    id: 'foody',
+    date: '12/30 (수)',
+    category: '공구',
+    title: '하림 푸디버디 팝콘치킨 & 고구마 너겟 🍗',
+    badge: '‼ 100% 국내산 닭가슴살 · 아이들 취향 저격 ‼',
+    img: 'images/12-foody.jpg',
+    desc: '아이들이 한입에 먹기 좋은 쏙쏙 크기!\n에어프라이어로 기름 없이 바삭하게 조리해 주세요.',
+    gallery: [
+      { src: 'images/12-foody.jpg', cap: '🍗 하림 푸디버디 부드러운 순살 팝콘치킨' }
+    ],
+    options: [
+      { id: 'foody_pop', label: '부드러운 순살 팝콘치킨 (400g)', price: 5900, stock: 20 },
+      { id: 'foody_nugget', label: '달콤 고구마 치킨 너겟 (360g)', price: 5900, stock: 20 }
+    ]
+  },
+
+  // 12/31 (목)
+  {
+    id: 'hankal',
+    date: '12/31 (목)',
+    category: '공구',
+    title: '대구 맛집 한칼식품 비법 양념 2종 🌶️',
+    badge: '‼ 밥도둑 끝판왕! 냉장 보관 실속형 400g ‼',
+    img: 'images/13-hankal.jpg',
+    desc: '비빔밥·삼겹살·제육볶음에 한 스푼이면 맛집 완성!\n• 땡초비빔된장 (400g): 구수하고 알싸한 밥도둑\n• 매운맛 만능볶음장 (400g): 제육·오징어볶음·떡볶이 만능 소스',
+    gallery: [
+      { src: 'images/13-hankal.jpg', cap: '🌶️ 한칼식품 땡초비빔된장 & 만능볶음장' }
+    ],
+    options: [
+      { id: 'hankal_doenjang', label: '땡초비빔된장 (400g)', price: 9900, stock: 20 },
+      { id: 'hankal_bokkeum', label: '매운맛 만능볶음장 (400g)', price: 7500, stock: 20 }
+    ]
+  },
+  {
+    id: 'tteokguk',
+    date: '12/31 (목)',
+    category: '공구',
+    title: '새해맞이 떡국떡 & 가마솥 순수사골 🍲',
+    badge: '‼ 12/26(토) 오전 9시 마감 · 새해 떡국 필수템 ‼',
+    img: 'images/14-sagol.jpg',
+    desc: '12월 31일(목) 수령 (일찍 도착 시 공지 예정)\n• 100% 국내산 쌀 떡국떡 1kg (약 4~5인분)\n• MSG·소금간 없는 가마솥 순수사골 500g (1~2인분)',
+    gallery: [
+      { src: 'images/14-sagol.jpg', cap: '🍲 무첨가 가마솥 순수사골 육수 500g' }
+    ],
+    options: [
+      { id: 'tteok_1', label: '떡국떡 1봉 (1kg)', price: 3900, stock: 30 },
+      { id: 'tteok_2', label: '떡국떡 2봉 세트 (2kg)', price: 7500, stock: 20 },
+      { id: 'sagol_1', label: '순수사골 1팩 (500g)', price: 2400, stock: 30 },
+      { id: 'sagol_2', label: '순수사골 2팩 (1kg)', price: 4700, stock: 20 },
+      { id: 'sagol_3', label: '순수사골 3팩 (1.5kg)', price: 6900, stock: 20 }
+    ]
   }
 ];
 
+let activeDate = EVENTS[0].id;
 let activeCat = '전체';
 let currentDetailId = null;
-let stocks = JSON.parse(localStorage.getItem('minggu_stocks_v2') || 'null') || {};
+let stocks = JSON.parse(localStorage.getItem('minggu_stocks_v3') || 'null') || {};
 let cart = {};
 PRODUCTS.forEach(p => p.options.forEach(o => {
   if (stocks[o.id] === undefined) stocks[o.id] = o.stock;
@@ -716,9 +852,31 @@ let payMethod = '계좌이체';
 
 function fmt(n) { return n.toLocaleString('ko-KR') + '원'; }
 
-function renderCats() {
-  const counts = { '전체': PRODUCTS.length };
-  PRODUCTS.forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
+function renderDates() {
+  const el = document.getElementById('date-strip');
+  el.innerHTML = '';
+  EVENTS.forEach(ev => {
+    const cnt = PRODUCTS.filter(p => p.date === ev.id).length;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'date-tab' + (activeDate === ev.id ? ' active' : '');
+    btn.innerHTML = `<div class="d-main">${ev.id}</div><div class="d-sub">${cnt}개 상품</div>`;
+    btn.onclick = () => {
+      activeDate = ev.id;
+      activeCat = '전체';
+      render();
+    };
+    el.appendChild(btn);
+  });
+
+  const curEv = EVENTS.find(e => e.id === activeDate) || EVENTS[0];
+  document.getElementById('hero-title').textContent = curEv.title;
+  document.getElementById('hero-meta').innerHTML = curEv.meta;
+}
+
+function renderCats(dateProducts) {
+  const counts = { '전체': dateProducts.length };
+  dateProducts.forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
   const cats = Object.keys(counts);
   const el = document.getElementById('cat-strip');
   el.innerHTML = '';
@@ -734,7 +892,10 @@ function renderCats() {
 }
 
 function render() {
-  renderCats();
+  renderDates();
+  const dateProducts = PRODUCTS.filter(p => p.date === activeDate);
+  renderCats(dateProducts);
+
   const list = document.getElementById('product-list');
   list.innerHTML = '';
 
@@ -745,7 +906,7 @@ function render() {
     totalAmt += q * o.price;
   }));
 
-  const visible = activeCat === '전체' ? PRODUCTS : PRODUCTS.filter(p => p.category === activeCat);
+  const visible = activeCat === '전체' ? dateProducts : dateProducts.filter(p => p.category === activeCat);
   visible.forEach(p => {
     let prodRemain = 0;
     let prodSelected = false;
@@ -814,6 +975,7 @@ function openDetail(prodId) {
   const prices = p.options.map(o => o.price);
   const minP = Math.min(...prices), maxP = Math.max(...prices);
   document.getElementById('modal-price-range').textContent = minP === maxP ? fmt(minP) : `${fmt(minP)} ~ ${fmt(maxP)}`;
+  document.getElementById('modal-date').textContent = `수령일: ${p.date} · 야당동 매장 방문 수령`;
   document.getElementById('modal-desc').textContent = p.desc || '';
 
   const gal = document.getElementById('modal-gallery');
@@ -884,13 +1046,13 @@ function submitOrder() {
       total += q * o.price;
       const row = document.createElement('div');
       row.className = 'receipt-row';
-      row.innerHTML = `<span>${p.title} - ${o.label} × ${q}개</span><strong>${fmt(q * o.price)}</strong>`;
+      row.innerHTML = `<span>[${p.date}] ${p.title} - ${o.label} × ${q}개</span><strong>${fmt(q * o.price)}</strong>`;
       rItems.appendChild(row);
     }
     cart[o.id] = 0;
   }));
 
-  localStorage.setItem('minggu_stocks_v2', JSON.stringify(stocks));
+  localStorage.setItem('minggu_stocks_v3', JSON.stringify(stocks));
   document.getElementById('receipt-meta').innerHTML =
     `주문자: <strong>${name}</strong> (${phone})<br>결제: ${payMethod}` + (note ? `<br>비고: ${note}` : '');
   document.getElementById('receipt-total').textContent = fmt(total);
