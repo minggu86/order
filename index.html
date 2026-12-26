@@ -787,6 +787,7 @@ body {
   flex-direction: column;
   gap: 14px;
 }
+.modal-backdrop { z-index: 200 !important; }
 .gallery-item {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1138,8 +1139,7 @@ body {
   </div>
   <div class="modal-footer">
     <div class="modal-footer-inner">
-      <button class="btn-close" type="button" onclick="closeDetail()">닫기</button>
-      <button class="btn-select-opt" id="detail-select-btn" type="button" onclick="selectFromDetail()">옵션 선택하기</button>
+      <button class="btn-close" style="flex:1;" type="button" onclick="closeDetail()">닫기</button>
     </div>
   </div>
 </div>
@@ -3617,9 +3617,11 @@ function openDetail(prodId) {
   if (p.gallery && p.gallery.length > 0) {
     galTitle.style.display = 'block';
     p.gallery.forEach(g => {
+      const src = typeof g === 'string' ? g : (g.src || '');
+      const cap = typeof g === 'string' ? '' : (g.cap || '');
       const item = document.createElement('div');
       item.className = 'gallery-item';
-      item.innerHTML = `<img src="${g.src}" alt="${g.cap}" loading="lazy" decoding="async"><div class="gallery-cap">${g.cap}</div>`;
+      item.innerHTML = `<img src="${src}" alt="${escapeHtml(cap || p.title)}" loading="lazy" decoding="async">${cap ? `<div class="gallery-cap">${escapeHtml(cap)}</div>` : ''}`;
       gal.appendChild(item);
     });
   } else {
