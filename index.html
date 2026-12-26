@@ -592,6 +592,43 @@ body {
   font-size: 13px;
   font-weight: 700;
 }
+.sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--bg);
+  padding: 6px 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+.scroll-fab-wrap {
+  position: fixed;
+  right: 14px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+.scroll-fab-wrap.show {
+  display: flex;
+}
+.scroll-fab {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.scroll-fab:active { transform: scale(0.96); }
 .cart-item {
   display: flex;
   align-items: center;
@@ -940,14 +977,15 @@ body {
 </head>
 <body>
 <div class="wrap">
-  <div class="top-badge">
-    <span>🍓 밍구네 과일가게</span>
-    <button type="button" class="lookup-trigger" onclick="openLookup()">🔍 내 주문 확인</button>
+  <div class="sticky-top">
+    <div class="top-badge" style="margin-bottom:0;">
+      <span>🍓 밍구네 과일가게</span>
+      <button type="button" class="lookup-trigger" onclick="openLookup()">🔍 내 주문 확인</button>
+    </div>
+    <div class="date-strip" id="date-strip"></div>
   </div>
 
   <div id="order-view">
-    <div class="date-strip" id="date-strip" style="margin-bottom: 10px;"></div>
-
     <div class="hero" style="margin-bottom: 12px;">
       <h1 id="hero-title"></h1>
       <div class="hero-meta" id="hero-meta"></div>
@@ -3390,6 +3428,26 @@ function openLookupFromDone() {
   document.getElementById('lookup-modal').classList.add('open');
   if (n && p) runLookup();
 }
+
+function scrollUpStep() {
+  window.scrollBy({ top: -Math.round(window.innerHeight * 0.65), behavior: 'smooth' });
+}
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+(function initScrollFabs() {
+  const wrap = document.createElement('div');
+  wrap.id = 'scroll-fab-wrap';
+  wrap.className = 'scroll-fab-wrap';
+  wrap.innerHTML = `
+    <button type="button" class="scroll-fab" onclick="scrollUpStep()">▲ 위로</button>
+    <button type="button" class="scroll-fab" onclick="scrollToTop()">⤒ 맨위로</button>
+  `;
+  document.body.appendChild(wrap);
+  window.addEventListener('scroll', () => {
+    wrap.classList.toggle('show', window.scrollY > 220);
+  }, { passive: true });
+})();
 
 let chickenFlavorOpen = false;
 let chickenCustom = { orig: 0, pepper: 0, bbq: 0 };
