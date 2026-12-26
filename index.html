@@ -500,6 +500,29 @@ body {
   border-radius: 999px;
 }
 .cart-list { display: flex; flex-direction: column; gap: 10px; max-height: 52vh; overflow-y: auto; margin-bottom: 14px; }
+.day-group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  background: #fffdfb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.day-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--line);
+}
+.day-group-sub {
+  color: var(--accent);
+  font-weight: 800;
+}
 .cart-item {
   display: flex;
   align-items: center;
@@ -2268,6 +2291,7 @@ function loadStocks() {
         if (data.hidden) hiddenMap = data.hidden;
         if (data.featured) featuredMap = data.featured;
         stocksLoaded = true;
+        window._stockDetails = Array.isArray(data.stockDetails) ? data.stockDetails : [];
         Object.keys(hiddenMap).forEach(id => {
           if (hiddenMap[id] && cart[id]) delete cart[id];
         });
@@ -2393,8 +2417,11 @@ function render() {
       if (q > 0) prodSelected = true;
     });
     const isCardSoldout = prodAvailTotal === 0;
+    const isPreorder = !!p.preorder;
     const unitSet = [...new Set(visibleOpts.map(getOptUnit))];
-    const remainText = isCardSoldout ? '마감된 상품입니다' : (unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`);
+    const remainText = isCardSoldout
+      ? '마감된 상품입니다'
+      : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`));
     const lockBadge = locked ? `<span class="lock-badge">⏰ ${lockTimeLabel(p)} 이후 주문 가능</span>` : '';
 
     const card = document.createElement('div');
@@ -2413,7 +2440,7 @@ function render() {
             <div class="opt-name">${o.label}</div>
             <div class="opt-sub">
               <span class="opt-price">${fmt(o.price)}</span>
-              <span class="opt-stock ${rem <= 5 ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : `재고: ${rem}${unit}`}</span>
+              <span class="opt-stock ${(!isPreorder && !o.preorder && rem <= 5) ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : ((isPreorder || o.preorder) ? '선주문 (주문가능)' : `재고: ${rem}${unit}`)}</span>
             </div>
           </div>
           <div class="stepper">
@@ -2710,17 +2737,64 @@ function runLookup() {
         box.innerHTML = '<div style="color:var(--sub); font-size:13px; text-align:center; padding:8px 0;">일치하는 주문 내역이 없어요.<br>연락처 뒷자리 4자리를 다시 확인해 주세요.</div>';
         return;
       }
+      const priceByName = {};
+      PRODUCTS.forEach(p => {
+        p.options.forEach(o => {
+          priceByName[`[${p.date}] ${p.title} - ${o.label}`] = o.price;
+          priceByName[`${p.title} - ${o.label}`] = o.price;
+        });
+      });
+      (window._stockDetails || []).forEach(st => {
+        if (st.name && st.price) {
+          priceByName[st.name] = Number(st.price);
+          const clean = st.name.replace(/^\[[^\]]+\]\s*/, '');
+          priceByName[clean] = Number(st.price);
+        }
+      });
+
       box.innerHTML = list.slice().reverse().map(o => {
         const displayName = phoneOnly ? maskName(o.buyerName) : o.buyerName;
+        const lines = String(o.itemsText || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+        const dayOrder = [];
+        const byDay = {};
+        lines.forEach(ln => {
+          const dm = ln.match(/^\[([^\]]+)\]\s*(.*)$/);
+          const dayKey = dm ? dm[1] : '기타';
+          const bodyText = dm ? dm[2] : ln;
+          const qm = bodyText.match(/^(.*?)\s*x(\d+)$/);
+          const cleanItem = qm ? qm[1].trim() : bodyText;
+          const qty = qm ? Number(qm[2]) : 1;
+          const fullName = dm ? `[${dayKey}] ${cleanItem}` : cleanItem;
+          const unitPrice = priceByName[fullName] || priceByName[cleanItem] || 0;
+          if (!byDay[dayKey]) { byDay[dayKey] = { items: [], sum: 0, allPriced: true }; dayOrder.push(dayKey); }
+          byDay[dayKey].items.push({ label: bodyText, amt: unitPrice * qty, hasPrice: unitPrice > 0 });
+          if (unitPrice > 0) byDay[dayKey].sum += unitPrice * qty;
+          else byDay[dayKey].allPriced = false;
+        });
+        const groupedHtml = dayOrder.map(dayKey => {
+          const g = byDay[dayKey];
+          const sumTxt = g.allPriced && g.sum > 0 ? `${g.sum.toLocaleString()}원` : '';
+          return `
+            <div style="margin-top:6px; padding:7px 9px; border-radius:9px; background:#fff; border:1px solid var(--line);">
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:var(--ink); margin-bottom:4px;">
+                <span>📅 ${escapeHtml(dayKey)} 수령</span>
+                ${sumTxt ? `<span style="color:var(--accent);">${sumTxt}</span>` : ''}
+              </div>
+              <div style="font-size:13px; line-height:1.5;">
+                ${g.items.map(it => `<div>• ${escapeHtml(it.label)}${it.hasPrice ? ` <span style="color:var(--sub); font-size:12px;">(${it.amt.toLocaleString()}원)</span>` : ''}</div>`).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
         return `
         <div class="lookup-order-card">
           <div class="lookup-order-head">
             <span>${escapeHtml(displayName)} (${escapeHtml(o.status || '접수완료')})</span>
-            <span style="color:var(--accent);">${Number(o.total || 0).toLocaleString()}원</span>
+            <span style="color:var(--accent);">총 ${Number(o.total || 0).toLocaleString()}원</span>
           </div>
           <div style="font-size:12px; color:var(--sub); margin-bottom:4px;">${escapeHtml(formatLookupDt(o.dateTime))} · ${escapeHtml(o.payMethod || '')}</div>
-          <div style="white-space:pre-line;">${escapeHtml(o.itemsText || '')}</div>
-          ${o.note ? `<div style="font-size:12px; color:var(--sub); margin-top:4px;">비고: ${escapeHtml(o.note)}</div>` : ''}
+          ${groupedHtml || `<div style="white-space:pre-line;">${escapeHtml(o.itemsText || '')}</div>`}
+          ${o.note ? `<div style="font-size:12px; color:var(--sub); margin-top:6px;">비고: ${escapeHtml(o.note)}</div>` : ''}
         </div>
       `;
       }).join('');
@@ -2756,26 +2830,49 @@ function renderCartModal() {
     listEl.innerHTML = '<div style="text-align:center; padding:24px 0; color:var(--sub); font-size:14px;">장바구니가 비어 있어요.</div>';
     return;
   }
-  listEl.innerHTML = picked.map(({ p, o, q }) => {
-    const unit = getOptUnit(o);
-    const avail = stocks[o.id] ?? o.stock;
+  const groups = [];
+  const byDate = {};
+  picked.forEach(item => {
+    const dk = item.p.date || '기타';
+    if (!byDate[dk]) {
+      byDate[dk] = { date: dk, items: [], sum: 0 };
+      groups.push(byDate[dk]);
+    }
+    byDate[dk].items.push(item);
+    byDate[dk].sum += item.q * item.o.price;
+  });
+
+  listEl.innerHTML = groups.map(g => {
+    const itemsHtml = g.items.map(({ p, o, q }) => {
+      const unit = getOptUnit(o);
+      const avail = stocks[o.id] ?? o.stock;
+      return `
+        <div class="cart-item">
+          <div class="cart-item-info">
+            <div class="cart-item-title">${escapeHtml(p.title)}</div>
+            <div class="cart-item-sub">${escapeHtml(o.label)} · 개당 ${fmt(o.price)}</div>
+          </div>
+          <div class="cart-item-right">
+            <div class="stepper">
+              <button type="button" onclick="chg('${o.id}',-1)">−</button>
+              <div class="qty">${q}${unit}</div>
+              <button type="button" ${q >= avail ? 'disabled' : ''} onclick="chg('${o.id}',1)">+</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong style="font-size:13px;">${fmt(q * o.price)}</strong>
+              <button type="button" class="cart-del-btn" onclick="removeFromCart('${o.id}')">삭제</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
     return `
-      <div class="cart-item">
-        <div class="cart-item-info">
-          <div class="cart-item-title">${escapeHtml(p.title)}</div>
-          <div class="cart-item-sub">${escapeHtml(o.label)} · 개당 ${fmt(o.price)}</div>
+      <div class="day-group">
+        <div class="day-group-head">
+          <span>📅 ${escapeHtml(g.date)} 수령</span>
+          <span class="day-group-sub">소계 ${fmt(g.sum)}</span>
         </div>
-        <div class="cart-item-right">
-          <div class="stepper">
-            <button type="button" onclick="chg('${o.id}',-1)">−</button>
-            <div class="qty">${q}${unit}</div>
-            <button type="button" ${q >= avail ? 'disabled' : ''} onclick="chg('${o.id}',1)">+</button>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <strong style="font-size:13px;">${fmt(q * o.price)}</strong>
-            <button type="button" class="cart-del-btn" onclick="removeFromCart('${o.id}')">삭제</button>
-          </div>
-        </div>
+        ${itemsHtml}
       </div>
     `;
   }).join('');
