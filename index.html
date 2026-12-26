@@ -607,7 +607,7 @@ body {
   position: fixed;
   right: 14px;
   bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-  z-index: 55;
+  z-index: 210;
   display: none;
   flex-direction: column;
   gap: 6px;
@@ -3711,14 +3711,27 @@ function openLookupFromDone() {
   if (n && p) runLookup();
 }
 
+function getActiveScrollBox() {
+  const modal = document.getElementById('detail-modal');
+  if (modal && modal.classList.contains('open')) {
+    return modal.querySelector('.modal-scroll');
+  }
+  return null;
+}
 function scrollUpStep() {
-  window.scrollBy({ top: -Math.round(window.innerHeight * 0.65), behavior: 'smooth' });
+  const box = getActiveScrollBox();
+  if (box) box.scrollBy({ top: -Math.round(box.clientHeight * 0.65), behavior: 'smooth' });
+  else window.scrollBy({ top: -Math.round(window.innerHeight * 0.65), behavior: 'smooth' });
 }
 function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const box = getActiveScrollBox();
+  if (box) box.scrollTo({ top: 0, behavior: 'smooth' });
+  else window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function scrollToBottom() {
-  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+  const box = getActiveScrollBox();
+  if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+  else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
 }
 (function initScrollFabs() {
   const wrap = document.createElement('div');
@@ -3731,13 +3744,17 @@ function scrollToBottom() {
   `;
   document.body.appendChild(wrap);
   const updateFabs = () => {
-    const y = window.scrollY;
-    const maxY = document.documentElement.scrollHeight - window.innerHeight;
-    document.getElementById('fab-top').style.display = y > 200 ? 'block' : 'none';
-    document.getElementById('fab-up').style.display = y > 200 ? 'block' : 'none';
-    document.getElementById('fab-bot').style.display = (maxY - y) > 200 ? 'block' : 'none';
+    const box = getActiveScrollBox();
+    const y = box ? box.scrollTop : window.scrollY;
+    const maxY = box ? (box.scrollHeight - box.clientHeight) : (document.documentElement.scrollHeight - window.innerHeight);
+    document.getElementById('fab-top').style.display = y > 150 ? 'block' : 'none';
+    document.getElementById('fab-up').style.display = y > 150 ? 'block' : 'none';
+    document.getElementById('fab-bot').style.display = (maxY - y) > 150 ? 'block' : 'none';
   };
+  window.updateFabs = updateFabs;
   window.addEventListener('scroll', updateFabs, { passive: true });
+  const modalBox = document.querySelector('#detail-modal .modal-scroll');
+  if (modalBox) modalBox.addEventListener('scroll', updateFabs, { passive: true });
   setTimeout(updateFabs, 300);
 })();
 
