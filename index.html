@@ -3625,6 +3625,7 @@ function renderDates() {
       activeDate = ev.id;
       activeCat = '전체';
       render();
+      window.scrollTo({ top: 0, behavior: 'auto' });
     };
     el.appendChild(btn);
   });
