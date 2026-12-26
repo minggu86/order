@@ -2047,6 +2047,7 @@ const PRODUCTS = [
 ];
 
 let hiddenMap = {};
+let featuredMap = {};
 let stocksLoaded = false;
 
 function getTodayKstYmd() {
@@ -2146,6 +2147,18 @@ function getVisibleProductsForDate(dateId) {
   return PRODUCTS.filter(p => p.date === dateId && getVisibleOptions(p).length > 0);
 }
 
+function isProductSoldout(p) {
+  const opts = getVisibleOptions(p);
+  let total = 0;
+  opts.forEach(o => { total += (stocks[o.id] ?? o.stock); });
+  return total === 0;
+}
+
+// 강추 배지: 시트(J열 featured)가 기준이고, 시트 응답 전에는 기존 hot 값으로 대체
+function isProductFeatured(p) {
+  return p.options.some(o => featuredMap[o.id]) || (!stocksLoaded && p.hot);
+}
+
 function loadStocks() {
   if (!API_URL) return Promise.resolve();
   return fetch(API_URL, { method: 'GET', cache: 'no-store' })
@@ -2153,6 +2166,7 @@ function loadStocks() {
     .then(data => {
       if (data && data.ok) {
         if (data.hidden) hiddenMap = data.hidden;
+        if (data.featured) featuredMap = data.featured;
         stocksLoaded = true;
         Object.keys(hiddenMap).forEach(id => {
           if (hiddenMap[id] && cart[id]) delete cart[id];
@@ -2312,11 +2326,12 @@ function render() {
     }).join('');
 
     const photoBadge = p.gallery && p.gallery.length > 1 ? `<span class="thumb-more">사진 ${p.gallery.length}</span>` : '';
+    const showHot = isProductFeatured(p) && !isCardSoldout;
     card.innerHTML = `
       <div class="product-head" onclick="openDetail('${p.id}')">
         <div class="thumb-wrap">
           <img class="thumb" src="${p.img}" alt="${p.title}" loading="lazy" decoding="async">
-          ${p.hot ? '<span class="hot-badge">🔥 강추</span>' : ''}
+          ${showHot ? '<span class="hot-badge">🔥 강추</span>' : ''}
           ${photoBadge}
         </div>
         <div class="product-meta">
@@ -2344,7 +2359,8 @@ function openDetail(prodId) {
   currentDetailId = prodId;
 
   document.getElementById('modal-hero-img').src = p.img;
-  document.getElementById('modal-title').innerHTML = (p.hot ? '<span class="hot-inline">🔥 강추</span>' : '') + escapeHtml(p.title);
+  const modalShowHot = isProductFeatured(p) && !isProductSoldout(p);
+  document.getElementById('modal-title').innerHTML = (modalShowHot ? '<span class="hot-inline">🔥 강추</span>' : '') + escapeHtml(p.title);
   const prices = p.options.map(o => o.price);
   const minP = Math.min(...prices), maxP = Math.max(...prices);
   document.getElementById('modal-price-range').textContent = minP === maxP ? fmt(minP) : `${fmt(minP)} ~ ${fmt(maxP)}`;
