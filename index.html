@@ -3961,9 +3961,14 @@ function setPay(btn) {
 }
 
 function showReceipt(name, phone, note, items, serverTotal) {
+  try {
+    if (name) localStorage.setItem('minggu_buyer_name', name);
+    if (phone) localStorage.setItem('minggu_buyer_phone', phone);
+  } catch (e) {}
   const rItems = document.getElementById('receipt-items');
   rItems.innerHTML = '';
   let total = 0;
+  const doneLines = [];
 
   items.forEach(it => {
     const found = findOption(it.optionId);
@@ -3975,6 +3980,7 @@ function showReceipt(name, phone, note, items, serverTotal) {
     row.className = 'receipt-row';
     row.innerHTML = `<span>${escapeHtml(label)} × ${it.qty}${unit}</span><strong>${fmt(lineTotal)}</strong>`;
     rItems.appendChild(row);
+    doneLines.push(`<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.45;"><span>• ${escapeHtml(label)} × ${it.qty}${unit}</span><strong style="white-space:nowrap;">${fmt(lineTotal)}</strong></div>`);
   });
   if (typeof serverTotal === 'number' && serverTotal > 0) total = serverTotal;
 
@@ -3987,8 +3993,13 @@ function showReceipt(name, phone, note, items, serverTotal) {
   document.getElementById('receipt-view').style.display = 'flex';
   window.scrollTo(0, 0);
 
+  const bankHtml = (payMethod === '계좌이체')
+    ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(37,99,235,0.08);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>💳 우리은행 <strong>1002-431-414535</strong> (김성두)</span><button type="button" onclick="copyBankAcct()" style="border:0;background:#2563eb;color:#fff;font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;">계좌 복사</button></div>`
+    : '';
   document.getElementById('done-desc').innerHTML =
-    `<strong>${escapeHtml(name)}</strong>님 주문이 정상 접수되었어요.<br>총 결제 금액: <strong style="color:var(--accent);">${fmt(total)}</strong>`;
+    `<strong>${escapeHtml(name)}</strong>님 주문이 정상 접수되었어요.<br>총 결제 금액: <strong style="color:var(--accent);">${fmt(total)}</strong>` +
+    `<div style="margin-top:10px;padding:10px;border-radius:10px;background:var(--fill,#f4f5f7);text-align:left;max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">${doneLines.join('')}</div>` +
+    bankHtml;
   document.getElementById('done-modal').classList.add('open');
 }
 
@@ -4448,6 +4459,16 @@ function backToOrder() {
 }
 
 render();
+try {
+  const savedName = localStorage.getItem('minggu_buyer_name');
+  const savedPhone = localStorage.getItem('minggu_buyer_phone');
+  if (savedName && document.getElementById('buyer-name') && !document.getElementById('buyer-name').value) {
+    document.getElementById('buyer-name').value = savedName;
+  }
+  if (savedPhone && document.getElementById('buyer-phone') && !document.getElementById('buyer-phone').value) {
+    document.getElementById('buyer-phone').value = savedPhone;
+  }
+} catch (e) {}
 // 페이지 로드 시 실시간 재고 불러오기 (탭으로 돌아올 때도 갱신)
 loadStocks();
 document.addEventListener('visibilitychange', () => {
