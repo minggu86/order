@@ -2335,7 +2335,7 @@ function render() {
     card.innerHTML = `
       <div class="product-head" onclick="openDetail('${p.id}')">
         <div class="thumb-wrap">
-          <img class="thumb" src="${p.img}" alt="${p.title}">
+          <img class="thumb" src="${p.img}" alt="${p.title}" loading="lazy" decoding="async">
           ${photoBadge}
         </div>
         <div class="product-meta">
@@ -2390,7 +2390,7 @@ function openDetail(prodId) {
     p.gallery.forEach(g => {
       const item = document.createElement('div');
       item.className = 'gallery-item';
-      item.innerHTML = `<img src="${g.src}" alt="${g.cap}"><div class="gallery-cap">${g.cap}</div>`;
+      item.innerHTML = `<img src="${g.src}" alt="${g.cap}" loading="lazy" decoding="async"><div class="gallery-cap">${g.cap}</div>`;
       gal.appendChild(item);
     });
   } else {
