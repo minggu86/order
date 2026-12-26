@@ -17,6 +17,8 @@
   --accent-soft: #EFF6FF;
   --red: #E11D48;
   --green: #059669;
+  --lock-bg: #FEF3C7;
+  --lock-fg: #92400E;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -31,6 +33,8 @@
     --accent-soft: rgba(96, 165, 250, 0.14);
     --red: #FB7185;
     --green: #34D399;
+    --lock-bg: rgba(251, 191, 36, 0.18);
+    --lock-fg: #FCD34D;
   }
 }
 * { box-sizing: border-box; }
@@ -191,6 +195,37 @@ body {
 .opt-row.is-soldout {
   opacity: 0.58;
   background: var(--fill);
+}
+.lock-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--lock-bg);
+  color: var(--lock-fg);
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.opt-row.is-locked {
+  opacity: 0.72;
+}
+.opt-row.is-locked .stepper {
+  opacity: 0.55;
+}
+.modal-lock {
+  display: none;
+  background: var(--lock-bg);
+  color: var(--lock-fg);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 9px 12px;
+  border-radius: 10px;
+  margin: 0 0 10px;
+}
+.btn-select-opt:disabled {
+  background: var(--muted);
+  cursor: not-allowed;
 }
 .opt-row.is-soldout .opt-name {
   text-decoration: line-through;
@@ -836,6 +871,7 @@ body {
       <img class="modal-hero-img" id="modal-hero-img" src="" alt="">
       <div class="modal-body">
         <h2 class="modal-title" id="modal-title"></h2>
+        <div class="modal-lock" id="modal-lock">⏰ 11:30 이후 주문 가능</div>
         <div class="modal-price-range" id="modal-price-range"></div>
         <div class="modal-date" id="modal-date"></div>
         <div class="modal-sec-title">상세 정보</div>
@@ -848,7 +884,7 @@ body {
   <div class="modal-footer">
     <div class="modal-footer-inner">
       <button class="btn-close" type="button" onclick="closeDetail()">닫기</button>
-      <button class="btn-select-opt" type="button" onclick="selectFromDetail()">옵션 선택하기</button>
+      <button class="btn-select-opt" id="detail-select-btn" type="button" onclick="selectFromDetail()">옵션 선택하기</button>
     </div>
   </div>
 </div>
@@ -881,7 +917,7 @@ const PRODUCTS = [
       { src: 'images/26-02-busa-2.jpg', cap: '🍎 한 상자 가득 담긴 안동 데일리 꿀 부사' }
     ],
     options: [
-      { id: 'd26_busa_1', label: '1봉 (5알)', price: 6900, stock: 34 }
+      { id: 'd26_busa_1', label: '1봉 (5알)', price: 6900, stock: 34, unit: '봉' }
     ]
   },
   {
@@ -896,7 +932,7 @@ const PRODUCTS = [
       { src: 'images/26-03-sinanogold.jpg', cap: '🍏 고당도 청송 데일리 시나노골드 (1봉 · 5알) — 5,900원' }
     ],
     options: [
-      { id: 'd26_sinanogold_1', label: '1봉 (5알)', price: 5900, stock: 15 }
+      { id: 'd26_sinanogold_1', label: '1봉 (5알)', price: 5900, stock: 15, unit: '봉' }
     ]
   },
   {
@@ -911,8 +947,8 @@ const PRODUCTS = [
       { src: 'images/26-04-blueberry.jpg', cap: '🫐 고당도 유레카 블루베리 (1팩 5,500원 / 2팩 10,000원)' }
     ],
     options: [
-      { id: 'd26_blueberry_1', label: '1팩', price: 5500, stock: 12 },
-      { id: 'd26_blueberry_2', label: '2팩 세트', price: 10000, stock: 6 }
+      { id: 'd26_blueberry_1', label: '1팩', price: 5500, stock: 12, unit: '팩' },
+      { id: 'd26_blueberry_2', label: '2팩 세트', price: 10000, stock: 6, unit: '세트' }
     ]
   },
   {
@@ -927,7 +963,7 @@ const PRODUCTS = [
       { src: 'images/26-05-mandarin.jpg', cap: '🍊 맛도리 큐티스 만다린 (1봉 · 900g 이내) — 6,500원' }
     ],
     options: [
-      { id: 'd26_mandarin_1', label: '1봉 (900g 이내)', price: 6500, stock: 15 }
+      { id: 'd26_mandarin_1', label: '1봉 (900g 이내)', price: 6500, stock: 15, unit: '봉' }
     ]
   },
   {
@@ -943,7 +979,7 @@ const PRODUCTS = [
       { src: 'images/26-07-godgam-2.jpg', cap: '🧡 한 상자 가득 담긴 곶감말랭이' }
     ],
     options: [
-      { id: 'd26_godgam_1', label: '1봉', price: 5500, stock: 20 }
+      { id: 'd26_godgam_1', label: '1봉', price: 5500, stock: 20, unit: '봉' }
     ]
   },
   {
@@ -958,7 +994,7 @@ const PRODUCTS = [
       { src: 'images/26-08-goguma.jpg', cap: '🍠 프리미엄 베니지민 지은농원 꿀고구마 (1봉 · 900g 이상) — 5,500원' }
     ],
     options: [
-      { id: 'd26_goguma_1', label: '1봉 (900g 이상)', price: 5500, stock: 15 }
+      { id: 'd26_goguma_1', label: '1봉 (900g 이상)', price: 5500, stock: 15, unit: '봉' }
     ]
   },
   {
@@ -973,7 +1009,7 @@ const PRODUCTS = [
       { src: 'images/26-09-cucumber.jpg', cap: '🥒 노마진 세일! 맛도리 상주 오이 (1봉 · 3개입) — 3,000원' }
     ],
     options: [
-      { id: 'd26_cucumber_1', label: '1봉 (3개입)', price: 3000, stock: 10 }
+      { id: 'd26_cucumber_1', label: '1봉 (3개입)', price: 3000, stock: 10, unit: '봉' }
     ]
   },
   {
@@ -988,7 +1024,1044 @@ const PRODUCTS = [
       { src: 'images/26-10-broccoli.jpg', cap: '🥦 노마진 세일! 제주 한림 브로콜리 (1개) — 1,000원' }
     ],
     options: [
-      { id: 'd26_broccoli_1', label: '1개', price: 1000, stock: 6 }
+      { id: 'd26_broccoli_1', label: '1개', price: 1000, stock: 6, unit: '개' }
+    ]
+  },
+  {
+    id: "d26_2_busa",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "안동 데일리 꿀 부사 🍎",
+    badge: "‼ 2차 특가! 아삭달콤 데일리 꿀 부사 ‼",
+    img: "images/26-2-01-busa.jpg",
+    desc: "🍎 안동 데일리 꿀 부사\n1봉(6알) 8,900원\n\n아삭아삭 달콤한 꿀 부사! 하루 한 알씩 챙겨 먹기 좋은 데일리 사과입니다~",
+    gallery: [
+      { src: "images/26-2-01-busa.jpg", cap: "안동 데일리 꿀 부사 🍎 — 1봉 (6알) · 8,900원" }
+    ],
+    options: [
+      { id: "d26_2_busa_1", label: "1봉 (6알)", price: 8900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_sinanogold",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "청송 데일리 시나노골드 🍏",
+    badge: "‼ 향긋한 사과향·청량감! 청송 시나노골드 ‼",
+    img: "images/26-2-02-sinanogold.jpg",
+    desc: "🍏 청송 데일리 시나노골드\n1봉(5알) 6,900원\n\n향긋한 사과 향과 청량감, 수분감이 가득한 상큼달콤 맛도리 사과!",
+    gallery: [
+      { src: "images/26-2-02-sinanogold.jpg", cap: "청송 데일리 시나노골드 🍏 — 1봉 (5알) · 6,900원" }
+    ],
+    options: [
+      { id: "d26_2_sinanogold_1", label: "1봉 (5알)", price: 6900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_banana",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "고당도 감숙왕 낱개 바나나 🍌",
+    badge: "‼ 부담 없는 가격! 고당도 감숙왕 바나나 ‼",
+    img: "images/26-2-03-banana.jpg",
+    desc: "🍌 고당도 감숙왕 낱개 바나나\n1봉(7개) 1,500원\n\n싱싱하고 통통하고 달달한 감숙왕! 부담 없는 가격으로 챙겨가세요~",
+    gallery: [
+      { src: "images/26-2-03-banana.jpg", cap: "고당도 감숙왕 낱개 바나나 🍌 — 1봉 (7개) · 1,500원" }
+    ],
+    options: [
+      { id: "d26_2_banana_1", label: "1봉 (7개)", price: 1500, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_godgam",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "말랑쫀득 곶감말랭이 🟠",
+    badge: "‼ 씹을수록 달콤쫀득! 곶감말랭이 ‼",
+    img: "images/26-2-04-godgam.jpg",
+    desc: "🟠 말랑쫀득 곶감말랭이\n1봉 5,900원\n\n씹을수록 달콤하고 쫀득한 우리나라 전통 간식!",
+    gallery: [
+      { src: "images/26-2-04-godgam.jpg", cap: "말랑쫀득 곶감말랭이 🟠 — 1봉 · 5,900원" }
+    ],
+    options: [
+      { id: "d26_2_godgam_1", label: "1봉", price: 5900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_bangeonsi",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "쫀득말랑 감 반건시 🧡",
+    badge: "‼ 겉은 쫀득·속은 촉촉! 감 반건시 ‼",
+    img: "images/26-2-05-bangeonsi.jpg",
+    desc: "🧡 쫀득말랑 감 반건시\n1팩 5,500원\n\n겉은 쫀득하고 속은 촉촉하고 달콤한 맛도리 반건시!",
+    gallery: [
+      { src: "images/26-2-05-bangeonsi.jpg", cap: "쫀득말랑 감 반건시 🧡 — 1팩 · 5,500원" }
+    ],
+    options: [
+      { id: "d26_2_bangeonsi_1", label: "1팩", price: 5500, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_blueberry",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "맛도리 유레카 블루베리 🫐",
+    badge: "‼ 알알이 톡톡! 맛도리 유레카 블루베리 ‼",
+    img: "images/26-2-06-blueberry.jpg",
+    desc: "🫐 맛도리 유레카 블루베리\n1팩 5,500원\n\n알알이 톡톡! 싱싱한 식감과 달콤한 풍미가 일품입니다.",
+    gallery: [
+      { src: "images/26-2-06-blueberry.jpg", cap: "맛도리 유레카 블루베리 🫐 — 1팩 · 5,500원" }
+    ],
+    options: [
+      { id: "d26_2_blueberry_1", label: "1팩", price: 5500, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_mandarin",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "큐티스 만다린 🍊",
+    badge: "‼ 달달하고 신선한 큐티스 만다린 ‼",
+    img: "images/26-2-07-mandarin.jpg",
+    desc: "🍊 큐티스 만다린\n1봉(900g 이내) 7,500원\n\n달달하고 신선한 맛! 신맛 강한 귤을 싫어하시는 분들께 추천드려요~",
+    gallery: [
+      { src: "images/26-2-07-mandarin.jpg", cap: "큐티스 만다린 🍊 — 1봉 (900g 이내) · 7,500원" }
+    ],
+    options: [
+      { id: "d26_2_mandarin_1", label: "1봉 (900g 이내)", price: 7500, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_seolhyang",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "순천 작목반장 타이벡 설향딸기 🍓",
+    badge: "‼ 새벽특가 가격 그대로! 순천 타이벡 설향딸기 ‼",
+    img: "images/26-2-08-seolhyang.jpg",
+    desc: "🍓 순천 작목반장 타이벡 설향딸기\n1팩(2층) 12,900원\n\n향긋한 딸기향과 풍부한 과즙! 맛으로 자신 있게 추천드립니다~\n\n크리스마스를 앞두고 딸기 시세가 하루가 다르게 오르고 있지만, 오늘 딸기는 새벽특가 가격 그대로 준비해 드릴게요! 🥰",
+    gallery: [
+      { src: "images/26-2-08-seolhyang.jpg", cap: "순천 작목반장 타이벡 설향딸기 🍓 — 1팩 (2층) · 12,900원" }
+    ],
+    options: [
+      { id: "d26_2_seolhyang_1", label: "1팩 (2층)", price: 12900, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_cherry",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "고당도 알 단단 왕특 생체리 🍒",
+    badge: "‼ 큼직한 왕특 사이즈! 고당도 생체리 ‼",
+    img: "images/26-2-09-cherry.jpg",
+    desc: "🍒 고당도 알 단단 왕특 생체리\n1팩(300g) 9,900원\n\n큼직한 왕특 사이즈! 탱글탱글한 식감과 풍부한 과즙! 크리스마스 케이크 장식용으로도 최고입니다~",
+    gallery: [
+      { src: "images/26-2-09-cherry.jpg", cap: "고당도 알 단단 왕특 생체리 🍒 — 1팩 (300g) · 9,900원" }
+    ],
+    options: [
+      { id: "d26_2_cherry_1", label: "1팩 (300g)", price: 9900, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_avocado",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "왕특 아보카도 앵콜 특가 🥑",
+    badge: "‼ 큼직한 왕특 아보카도! 앵콜 특가 ‼",
+    img: "images/26-2-10-avocado.jpg",
+    desc: "🥑 왕특 아보카도 앵콜 특가\n1알 1,500원\n\n큼직한 왕특 사이즈! 고소하고 부드러운 과육~ 크리스마스 홈파티 샐러드와 샌드위치에도 활용해 보세요!",
+    gallery: [
+      { src: "images/26-2-10-avocado.jpg", cap: "왕특 아보카도 앵콜 특가 🥑 — 1알 · 1,500원" }
+    ],
+    options: [
+      { id: "d26_2_avocado_1", label: "1알", price: 1500, stock: 20, unit: "알" }
+    ]
+  },
+  {
+    id: "d26_2_redhyang",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "첫입고! 레드향 🍊",
+    badge: "‼ 첫입고! 레드향의 계절이 돌아왔어요 ‼",
+    img: "images/26-2-11-redhyang.jpg",
+    desc: "🍊 첫입고! 레드향\n1봉(4알) 8,900원\n\n드디어 레드향의 계절이 돌아왔어요! 톡톡 터지는 과육에 풍부한 과즙과 달콤함까지~ 첫 레드향 맛보세요!",
+    gallery: [
+      { src: "images/26-2-11-redhyang.jpg", cap: "첫입고! 레드향 🍊 — 1봉 (4알) · 8,900원" }
+    ],
+    options: [
+      { id: "d26_2_redhyang_1", label: "1봉 (4알)", price: 8900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_hallabong",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "사이즈 업! 중문앤황제 특 한라봉 🍊",
+    badge: "‼ 사이즈 업! 중문앤황제 특 한라봉 ‼",
+    img: "images/26-2-12-hallabong.jpg",
+    desc: "🍊 사이즈 업! 중문앤황제 특 한라봉\n1박스(3kg / 8수) 34,900원\n\n큼직한 사이즈에 풍부한 과즙! 향긋하고 달콤한 프리미엄 한라봉으로 선물용으로도 추천드려요.",
+    gallery: [
+      { src: "images/26-2-12-hallabong.jpg", cap: "사이즈 업! 중문앤황제 특 한라봉 🍊 — 1박스 (3kg / 8수) · 34,900원" }
+    ],
+    options: [
+      { id: "d26_2_hallabong_1", label: "1박스 (3kg / 8수)", price: 34900, stock: 20, unit: "박스" }
+    ]
+  },
+  {
+    id: "d26_2_dangam",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "가성비 진주 문산단감 🧡",
+    badge: "‼ 아삭아삭 깔끔 단맛! 진주 문산단감 ‼",
+    img: "images/26-2-13-dangam.jpg",
+    desc: "🧡 가성비 진주 문산단감\n1줄(5알) 4,900원\n\n아삭아삭 기분 좋은 식감과 깔끔한 단맛! 부담 없이 즐기기 좋은 간식 과일이에요.",
+    gallery: [
+      { src: "images/26-2-13-dangam.jpg", cap: "가성비 진주 문산단감 🧡 — 1줄 (5알) · 4,900원" }
+    ],
+    options: [
+      { id: "d26_2_dangam_1", label: "1줄 (5알)", price: 4900, stock: 20, unit: "줄" }
+    ]
+  },
+  {
+    id: "d26_2_shine",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "설탕 샤인머스켓! 🍇",
+    badge: "‼ 당도 보장! 설탕 샤인머스켓 2송이 ‼",
+    img: "images/26-2-14-shine.jpg",
+    desc: "🍇 설탕 샤인머스켓!\n2송이 9,900원\n\n당도 보장!! 아삭아삭한 식감에 입안 가득 퍼지는 진한 달콤함! 맛있는 샤인머스켓 두 송이 저렴하게 챙겨가세요~",
+    gallery: [
+      { src: "images/26-2-14-shine.jpg", cap: "설탕 샤인머스켓! 🍇 — 2송이 · 9,900원" }
+    ],
+    options: [
+      { id: "d26_2_shine_1", label: "2송이", price: 9900, stock: 20, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_kkulbusa",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "고당도 맛도리 꿀 부사 🍎",
+    badge: "‼ 평균 당도 15브릭스 이상! 맛도리 꿀 부사 ‼",
+    img: "images/26-2-15-kkulbusa.jpg",
+    desc: "🍎 고당도 맛도리 꿀 부사\n1봉(5알) 9,900원\n\n평균 당도 15브릭스 이상의 당도 보장 꿀 사과! 아삭한 식감과 진한 부사 특유의 풍미까지!",
+    gallery: [
+      { src: "images/26-2-15-kkulbusa.jpg", cap: "고당도 맛도리 꿀 부사 🍎 — 1봉 (5알) · 9,900원" }
+    ],
+    options: [
+      { id: "d26_2_kkulbusa_1", label: "1봉 (5알)", price: 9900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_tomato",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "재입고! 맛도리 방울토마토 🍅",
+    badge: "‼ 재입고! 맛도리 방울토마토 ‼",
+    img: "images/26-2-16-tomato.jpg",
+    desc: "🍅 재입고! 맛도리 방울토마토\n1팩 5,500원\n\n어제와 같은 농부님의 맛있는 방울토마토! 요즘처럼 맛 좋은 방울토마토 찾기 어려울 때 강력 추천드립니다.",
+    gallery: [
+      { src: "images/26-2-16-tomato.jpg", cap: "재입고! 맛도리 방울토마토 🍅 — 1팩 · 5,500원" }
+    ],
+    options: [
+      { id: "d26_2_tomato_1", label: "1팩", price: 5500, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_jeju-gamgyul",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "갓성비 고당도 제주 감귤 🍊",
+    badge: "‼ 갓성비 고당도 제주 감귤 ‼",
+    img: "images/26-2-17-jeju-gamgyul.jpg",
+    desc: "🍊 갓성비 고당도 제주 감귤\n1박스(5kg) 23,900원 / 반박스 13,000원\n\n진한 감귤 맛에 주스처럼 풍부한 과즙! 맛도 좋고 가격도 좋은 제철 감귤, 시즌이 끝나기 전에 챙겨가세요~",
+    gallery: [
+      { src: "images/26-2-17-jeju-gamgyul.jpg", cap: "갓성비 고당도 제주 감귤 🍊 — 1박스 (5kg) · 23,900원" }
+    ],
+    options: [
+      { id: "d26_2_jeju-gamgyul_1", label: "1박스 (5kg)", price: 23900, stock: 20, unit: "박스" },
+      { id: "d26_2_jeju-gamgyul_2", label: "반박스", price: 13000, stock: 20, unit: "박스" }
+    ]
+  },
+  {
+    id: "d26_2_sugar-sinanogold",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "고당도 설탕 시나노골드 🍏",
+    badge: "‼ 로얄과 사이즈! 고당도 설탕 시나노골드 ‼",
+    img: "images/26-2-18-sugar-sinanogold.jpg",
+    desc: "🍏 고당도 설탕 시나노골드\n1봉(6알) 9,900원\n\n먹기 좋은 로얄과 사이즈! 아삭한 식감과 풍부한 과즙, 새콤달콤한 맛!",
+    gallery: [
+      { src: "images/26-2-18-sugar-sinanogold.jpg", cap: "고당도 설탕 시나노골드 🍏 — 1봉 (6알) · 9,900원" }
+    ],
+    options: [
+      { id: "d26_2_sugar-sinanogold_1", label: "1봉 (6알)", price: 9900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_goldkiwi",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "고당도 제주산 제스프리 골드키위 대과 🥝",
+    badge: "‼ 4팩 한정! 제주산 제스프리 골드키위 대과 ‼",
+    img: "images/26-2-19-goldkiwi.jpg",
+    desc: "🥝 고당도 제주산 제스프리 골드키위 대과\n1팩(6알) 11,900원 · 🚨 4팩 한정!!\n\n뉴질랜드산 제스프리 골드키위는 시즌 종료! 이제 제주산 제스프리 골드키위의 시즌입니다~^^\n올해 제주산 골드키위는 과실 관리가 잘 되었는지~ 맛이 참 좋더라구요!! 뉴질랜드산 못지않은 진한 단맛과 풍부한 과즙! 신선도 좋고! 당도 좋고! 큼직한 대과 사이즈까지!\n비타민C가 풍부해 아이들 간식으로도 좋고~ 온 가족이 함께 즐기기에도 너무 좋죠!",
+    gallery: [
+      { src: "images/26-2-19-goldkiwi.jpg", cap: "고당도 제주산 제스프리 골드키위 대과 🥝 — 1팩 (6알) · 11,900원" }
+    ],
+    options: [
+      { id: "d26_2_goldkiwi_1", label: "1팩 (6알)", price: 11900, stock: 4, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_gungoguma",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "황금 호박 꿀 군고구마 🍠",
+    badge: "‼ 미친 당도! 황금 호박 꿀 군고구마 ‼",
+    img: "images/26-2-20-gungoguma.jpg",
+    desc: "🍠🔥 미친 당도!! 황금 호박 꿀 군고구마\n1봉(3개) 5,000원\n\n세상에.... 저 노오란 속살 좀 보세요...😭 속은 촉촉~하고 색깔은 샛노란 황금빛!!\n🍯 꿀을 발라놓은 듯한 찐~한 단맛! 🍠 속까지 노오랗게 익은 황금빛 속살! 🔥 따끈따끈하게 구워 더욱 진해진 달콤함!\n호박고구마 특유의 비릿한 호박향이 1도 안 납니다!! 오로지 진하고 달콤한 꿀맛만 가득~🍯\n현재 밍구네에서 생고구마로 판매 중인 그 맛있는 호박고구마와 같은 농가, 같은 품종! 사이즈만 다를 뿐~ 그 고구마를 맛있게 구워서 준비합니다~🔥\n\n📢 주문 전 꼭 확인해 주세요!\n✅ 고구마 크기와 무게에 따라 봉지당 개수는 랜덤으로 구성됩니다.\n✍️ 주문댓글 예시 \"군고구마 2봉 / 오후 3시 픽업\"",
+    gallery: [
+      { src: "images/26-2-20-gungoguma.jpg", cap: "🍠 황금 호박 꿀 군고구마 (1봉 · 3개) — 5,000원" },
+      { src: "images/26-2-20-gungoguma-2.jpg", cap: "🍠 촉촉하고 달콤한 속살이 가득한 황금 호박 꿀 군고구마" }
+    ],
+    options: [
+      { id: "d26_2_gungoguma_1", label: "1봉 (3개)", price: 5000, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_jungmun",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "하이엔드급! 초고당도 중문황제 감귤 🍊",
+    badge: "‼ 하이엔드급 초고당도! 중문황제 감귤 ‼",
+    img: "images/26-2-21-jungmun.jpg",
+    desc: "🍊 하이엔드급! 초고당도 중문황제 감귤\n💥 1팩(1kg 내외 / M사이즈) 10,000원\n💥 1팩(1kg 내외 / 2s로얄사이즈) 11,000원\n🚨 소량 한정수량!\n\n진짜!!!!! 요즘 당도 제대로 나오는 귤!! 제가 맛본 것 중에는 이 귤이 최고예요ㅠㅠ\n솔직히 말씀드릴게요~ 일반 귤보다 가격이 비쌉니다. 그런데 저는 그렇게 생각해요.\n\"과일가게가 맛이 변하면 안 된다!\"\n가격이 조금 비싸더라도~ 정말 맛있고 품질 좋은 과일을 드리고 싶어요ㅠㅠ\n🍊 입안 가득 퍼지는 진한 단맛! 🍊 달콤한 과즙이 풍부한 고당도 감귤! 🍊 맛과 품질을 우선으로 고른 프리미엄 귤!\n맛있는 귤 찾으시는 분들께 오늘 중문황제 감귤 무조건 강추드립니다~👍\n\n사이즈 적어서 주문 주세요! (M사이즈 / 2s로얄사이즈)",
+    gallery: [
+      { src: "images/26-2-21-jungmun.jpg", cap: "🍊 중문황제 감귤 — M사이즈 (1팩 · 1kg 내외) — 10,000원" },
+      { src: "images/26-2-21-jungmun-2.jpg", cap: "🍊 중문황제 감귤 — S(2S 로얄)사이즈 (1팩 · 1kg 내외) — 11,000원" }
+    ],
+    options: [
+      { id: "d26_2_jungmun_1", label: "1팩 (1kg 내외 · M사이즈)", price: 10000, stock: 20, unit: "팩" },
+      { id: "d26_2_jungmun_2", label: "1팩 (1kg 내외 · 2S 로얄사이즈)", price: 11000, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_avocado-peru",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "페루 아보카도 🥑",
+    badge: "‼ 페루 아보카도 1알 1,500원 ‼",
+    img: "images/26-2-22-avocado-peru.jpg",
+    desc: "🥑 페루 아보카도\n1알 1,500원\n\n오셔서 직접 보시고~ 선호하시는 익힘 정도로 골라주세요! 바로 드실 것부터 조금 두고 드실 것까지 골라가시면 됩니다🥑",
+    gallery: [
+      { src: "images/26-2-22-avocado-peru.jpg", cap: "페루 아보카도 🥑 — 1알 · 1,500원" }
+    ],
+    options: [
+      { id: "d26_2_avocado-peru_1", label: "1알", price: 1500, stock: 20, unit: "알" }
+    ]
+  },
+  {
+    id: "d26_2_cucumber",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "상주 오이 🥒",
+    badge: "‼ 싱싱한 상주 오이 3개 3,500원 ‼",
+    img: "images/26-2-23-cucumber.jpg",
+    desc: "🥒 상주 오이\n3개 3,500원\n\n오이값이 많이 오른 요즘! 싱싱한 오이 착한 가격으로 챙겨가세요~ 아삭아삭 오이무침, 샐러드, 오이소박이까지 활용하기 좋아요!",
+    gallery: [
+      { src: "images/26-2-23-cucumber.jpg", cap: "상주 오이 🥒 — 3개 · 3,500원" }
+    ],
+    options: [
+      { id: "d26_2_cucumber_1", label: "3개", price: 3500, stock: 20, unit: "개" }
+    ]
+  },
+  {
+    id: "d26_2_garlic",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "국내산 실속 깐마늘 🧄",
+    badge: "‼ 국내산 실속 깐마늘 · 3봉 한정 ‼",
+    img: "images/26-2-24-garlic.jpg",
+    desc: "🧄 국내산 실속 깐마늘\n1봉(200g) 2,500원 · 3봉 한정\n\n매일 사용하는 필수 식재료! 간편하게 사용하세요~ 필요한 만큼 사용하고 남은 마늘은 다져서 소분 냉동해 두시면 더욱 편리하답니다!",
+    gallery: [
+      { src: "images/26-2-24-garlic.jpg", cap: "국내산 실속 깐마늘 🧄 — 1봉 (200g) · 2,500원" }
+    ],
+    options: [
+      { id: "d26_2_garlic_1", label: "1봉 (200g)", price: 2500, stock: 3, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_saesongi",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "특품 새송이버섯 🍄",
+    badge: "‼ 특품 새송이버섯 · 4봉 한정 ‼",
+    img: "images/26-2-25-saesongi.jpg",
+    desc: "🍄 특품 새송이버섯\n1봉 1,800원 · 4봉 한정\n\n쫄깃쫄깃한 식감! 볶음부터 구이, 찌개까지 활용도 좋은 특품 새송이버섯입니다~",
+    gallery: [
+      { src: "images/26-2-25-saesongi.jpg", cap: "특품 새송이버섯 🍄 — 1봉 · 1,800원" }
+    ],
+    options: [
+      { id: "d26_2_saesongi_1", label: "1봉", price: 1800, stock: 4, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_zucchini",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "특품 인큐 애호박 🥒",
+    badge: "‼ 특품 인큐 애호박 1개 2,600원 ‼",
+    img: "images/26-2-26-zucchini.jpg",
+    desc: "🥒 특품 인큐 애호박\n1개 2,600원\n\n애호박 시세가 높은 요즘! 찌개, 볶음, 애호박전까지 주말 밥상에 저렴하게 활용하세요~",
+    gallery: [
+      { src: "images/26-2-26-zucchini.jpg", cap: "특품 인큐 애호박 🥒 — 1개 · 2,600원" }
+    ],
+    options: [
+      { id: "d26_2_zucchini_1", label: "1개", price: 2600, stock: 20, unit: "개" }
+    ]
+  },
+  {
+    id: "d26_2_yangsongi",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "뽀송뽀송! 양송이버섯 🍄",
+    badge: "‼ 뽀송뽀송 양송이버섯 · 1봉 한정 ‼",
+    img: "images/26-2-27-yangsongi.jpg",
+    desc: "🍄 뽀송뽀송! 양송이버섯\n1봉(190g 이내) 3,500원 · 1봉 한정\n\n뽀송뽀송하고 신선한 양송이버섯! 고기와 함께 구워도 좋고, 버터구이로 드시면 풍미가 정말 좋아요~",
+    gallery: [
+      { src: "images/26-2-27-yangsongi.jpg", cap: "뽀송뽀송! 양송이버섯 🍄 — 1봉 (190g 이내) · 3,500원" }
+    ],
+    options: [
+      { id: "d26_2_yangsongi_1", label: "1봉 (190g 이내)", price: 3500, stock: 1, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_kohlrabi",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "제주 한경 콜라비 🟣",
+    badge: "‼ 제철 제주 한경 콜라비 1개 1,000원 ‼",
+    img: "images/26-2-28-kohlrabi.jpg",
+    desc: "🟣 지금부터 제철! 제주 한경 콜라비\n1개 1,000원\n\n아삭아삭하고 달큰한 제철 콜라비! 껍질만 벗겨 생으로 드셔도 맛있는 온 가족 건강 간식입니다.",
+    gallery: [
+      { src: "images/26-2-28-kohlrabi.jpg", cap: "제주 한경 콜라비 🟣 — 1개 · 1,000원" }
+    ],
+    options: [
+      { id: "d26_2_kohlrabi_1", label: "1개", price: 1000, stock: 20, unit: "개" }
+    ]
+  },
+  {
+    id: "d26_2_mu",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "특품 제주 월동무 🥬",
+    badge: "‼ 특품 제주 월동무 · 2개 한정 ‼",
+    img: "images/26-2-29-mu.jpg",
+    desc: "🥬 특품 제주 월동무\n1개 1,200원 · 2개 한정!\n\n겨울철 달큰하고 아삭한 제주 월동무! 소고기뭇국, 생채, 깍두기, 조림까지~ 제철 무의 맛을 저렴하게 챙겨가세요! ❤️",
+    gallery: [
+      { src: "images/26-2-29-mu.jpg", cap: "특품 제주 월동무 🥬 — 1개 · 1,200원" }
+    ],
+    options: [
+      { id: "d26_2_mu_1", label: "1개", price: 1200, stock: 2, unit: "개" }
+    ]
+  },
+  {
+    id: "d26_2_broccoli",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "제주 한림 브로콜리 🥦",
+    badge: "‼ 제주 한림 브로콜리 1개 1,500원 ‼",
+    img: "images/26-2-30-broccoli.jpg",
+    desc: "🥦 제주 한림 브로콜리\n1개 1,500원\n\n비타민C와 식이섬유가 풍부한 건강 채소! 살짝 데쳐 초장에 콕~ 찍어 먹으면 꿀맛이죠! 신선한 제주 브로콜리도 저렴하게 챙겨가세요~",
+    gallery: [
+      { src: "images/26-2-30-broccoli.jpg", cap: "제주 한림 브로콜리 🥦 — 1개 · 1,500원" }
+    ],
+    options: [
+      { id: "d26_2_broccoli_1", label: "1개", price: 1500, stock: 20, unit: "개" }
+    ]
+  },
+  {
+    id: "d26_2_goguma",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "지은농원 베니지민 꿀 고구마 🍠",
+    badge: "‼ 26년산 햇고구마! 지은농원 베니지민 꿀고구마 ‼",
+    img: "images/26-2-31-goguma.jpg",
+    desc: "🍠 지은농원 베니지민 꿀 고구마\n1봉(900g 내외) 6,500원\n\n드디어 26년산 햇고구마 첫 입고!! 쌩쌩하고~ 신선도 좋고~ 상태 아주 좋습니다!\n지은농원 꿀 고구마의 맛! 드셔보신 회원님들은 이미 아시죠~?ㅎㅎ\n에어프라이어에 구워주면~ 속은 촉촉하고 부드럽게! 달콤한 꿀맛이 입안 가득!! 🍯\n\n📌 맛있게 굽는 꿀팁!\n160도로 30분 정도 구워주시고, 180도로 10~15분 추가로 구워보세요! (고구마 크기에 따라 시간은 조절해 주세요.)",
+    gallery: [
+      { src: "images/26-2-31-goguma.jpg", cap: "지은농원 베니지민 꿀 고구마 🍠 — 1봉 (900g 내외) · 6,500원" }
+    ],
+    options: [
+      { id: "d26_2_goguma_1", label: "1봉 (900g 내외)", price: 6500, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_carrot",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "특특등급! 대관령 흑당근 🥕",
+    badge: "‼ 특특등급! 대관령 흑당근 ‼",
+    img: "images/26-2-32-carrot.jpg",
+    desc: "🥕 특특등급! 대관령 흑당근\n1봉(2개 / 750g 내외) 2,500원\n\n조금 더 저렴한 당근도 있었지만~ 직접 비교해보니 물건의 급 차이가 확실히 나더라구요! 솔직히 저라면... 500원 더 주더라도 이 당근 먹겠습니다!!👍\n그만큼 상태 좋은 특특등급 대관령 흑당근으로 준비했어요~ 단단하고 싱싱한 좋은 당근! 매일 먹는 채소인 만큼 조금 더 좋은 물건으로 챙겨가세요~😊",
+    gallery: [
+      { src: "images/26-2-32-carrot.jpg", cap: "특특등급! 대관령 흑당근 🥕 — 1봉 (2개 / 750g 내외) · 2,500원" }
+    ],
+    options: [
+      { id: "d26_2_carrot_1", label: "1봉 (2개 / 750g 내외)", price: 2500, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_onion",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "갓성비 실속 양파 🧅",
+    badge: "‼ 갓성비 실속 양파 1알 500원 ‼",
+    img: "images/26-2-33-onion.jpg",
+    desc: "🧅 갓성비 실속 양파\n1알 500원\n\n한 망씩 사놓기 부담스러우셨죠~? 하나씩! 필요한 만큼만! 가져가실 수 있는 실속 양파🧅 딱 필요한 만큼만 챙겨가세요~!",
+    gallery: [
+      { src: "images/26-2-33-onion.jpg", cap: "갓성비 실속 양파 🧅 — 1알 · 500원" }
+    ],
+    options: [
+      { id: "d26_2_onion_1", label: "1알", price: 500, stock: 20, unit: "알" }
+    ]
+  },
+  {
+    id: "d26_2_yogurt",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "평창보배목장 생딸기 요거트 ⛰️",
+    badge: "‼ 공구잔여분! 평창보배목장 생딸기 요거트 · 7병 한정 ‼",
+    img: "images/26-2-34-yogurt.jpg",
+    desc: "⛰️ 평창보배목장 생딸기 요거트\n1병(1L) 11,500원 · 7병 한정\n\n평창의 깨끗한 자연에서 만나는 신선한 원유와 생딸기의 조합! 😍\n(온라인 판매가 12,900원 + 배송비 4,000원 → 밍구네 특가 11,500원!)",
+    gallery: [
+      { src: "images/26-2-34-yogurt.jpg", cap: "평창보배목장 생딸기 요거트 ⛰️ — 1병 (1L) · 11,500원" }
+    ],
+    options: [
+      { id: "d26_2_yogurt_1", label: "1병 (1L)", price: 11500, stock: 7, unit: "병" }
+    ]
+  },
+  {
+    id: "d26_2_tteok",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "겉바속촉! 추억의 옛날 떡꼬치 🍡",
+    badge: "‼ 공구잔여분! 추억의 옛날 떡꼬치 ‼",
+    img: "images/26-2-35-tteok.jpg",
+    desc: "🍡 겉바속촉! 추억의 옛날 떡꼬치\n📦 1팩(380g) / 떡꼬치 4개 + 소스 2개 · 💥 공동구매 특가 3,900원‼️\n\n학교 끝나고 그냥 지나칠 수 없었던 학교 앞 분식집 떡꼬치 기억하시죠~? 😍\n바삭하게 구워낸 떡에 매콤달콤 꾸덕한 소스를 듬뿍! 어릴 적 먹었던 그 추억의 맛을 이제 집에서 간편하게 즐겨보세요~",
+    gallery: [
+      { src: "images/26-2-35-tteok.jpg", cap: "겉바속촉! 추억의 옛날 떡꼬치 🍡 — 1팩 (380g · 떡꼬치 4개 + 소스 2개) · 3,900원" }
+    ],
+    options: [
+      { id: "d26_2_tteok_1", label: "1팩 (380g · 떡꼬치 4개 + 소스 2개)", price: 3900, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_malatang",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "찐 맛도리! 프로즌 마라탕 🔥",
+    badge: "‼ 공구잔여분! 프로즌 마라탕 · 2봉 한정 ‼",
+    img: "images/26-2-36-malatang.jpg",
+    desc: "🔥 찐 맛도리! 프로즌 마라탕\n🌶️ 네이버 & 쿠팡 인기 마라탕 (보통맛)\n1팩 6,900원 · 2봉 한정\n\n인터넷 판매가 8,900원 → 💥 밍구네 6,900원‼️\n⭐ 리뷰 7,000개 이상! ⭐ 누적 판매량 50만 개 이상!\n얼큰하고 진한 마라 국물에~ 입안에 퍼지는 깊은 풍미와 중독성 있는 감칠맛!😍\n✔️ 진하고 얼큰한 마라 국물 ✔️ 마라 입문자도 도전하기 좋은 보통맛 ✔️ 집에서 간편하게 끓이기만 하면 완성 ✔️ 냉동실에 쟁여두기 좋은 간편식",
+    gallery: [
+      { src: "images/26-2-36-malatang.jpg", cap: "찐 맛도리! 프로즌 마라탕 🔥 — 1팩 · 6,900원" }
+    ],
+    options: [
+      { id: "d26_2_malatang_1", label: "1팩", price: 6900, stock: 2, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_ojingeo",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "35년 전통 맛집! 군산오징어 불고기 🦑",
+    badge: "‼ 공구잔여분! 35년 전통 군산오징어 불고기 · 2봉 한정 ‼",
+    img: "images/26-2-37-ojingeo.jpg",
+    desc: "🦑 35년 전통 맛집! 군산오징어 불고기\n1팩(300g) 8,900원 / 2팩 17,000원 · 2봉 한정\n\n오징어불고기 하나로 빌딩까지 세웠다는 잠실 석촌동의 유명 맛집! 1988년부터 오랜 시간 사랑받아 온 백년가게 군산오징어입니다!\n🦑 쫄깃쫄깃한 오징어의 식감! 🌶️ 입맛 확 살아나는 매콤달콤 특제 양념! 🔥 자꾸만 생각나는 중독성 있는 감칠맛!",
+    gallery: [
+      { src: "images/26-2-37-ojingeo.jpg", cap: "35년 전통 맛집! 군산오징어 불고기 🦑 — 1팩 (300g) · 8,900원" }
+    ],
+    options: [
+      { id: "d26_2_ojingeo_1", label: "1팩 (300g)", price: 8900, stock: 2, unit: "팩" },
+      { id: "d26_2_ojingeo_2", label: "2팩 세트 (300g × 2)", price: 17000, stock: 1, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_ikasomeyeon",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "최고급 이카소면 (오징어 몸통채) 🦑",
+    badge: "‼ 최고급 이카소면 (오징어 몸통채) ‼",
+    img: "images/26-2-38-ikasomeyeon.jpg",
+    desc: "🦑 최고급 이카소면 (오징어 몸통채)\n💥 1팩(180g) 11,000원\n\n꽃징어와는 또 다른 매력! 한 가닥씩 먹다 보면 자꾸만 손이 가는 이카소면!\n보기에는 딱딱할 것 같다구요~? 전혀요!!ㅎㅎ\n좋은 원물을 사용해 식감이 정말 부드럽고, 쫄깃쫄깃하면서 씹을수록 오징어 본연의 고소함과 달큰한 감칠맛이 살아나는 제품입니다!\n✔️ 오징어 몸통살 사용! ✔️ 오징어 함량 무려 91.915%! ✔️ 페루산 오징어 / 국내 가공! ✔️ 부드럽고 쫄깃한 식감! ✔️ 갓 생산된 신선한 상품!",
+    gallery: [
+      { src: "images/26-2-38-ikasomeyeon.jpg", cap: "최고급 이카소면 (오징어 몸통채) 🦑 — 1팩 (180g) · 11,000원" }
+    ],
+    options: [
+      { id: "d26_2_ikasomeyeon_1", label: "1팩 (180g)", price: 11000, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_nugget",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "하림 통가슴살 치킨너겟 🍗",
+    badge: "‼ 하림 통가슴살 치킨너겟 500g 5,800원 ‼",
+    img: "images/26-2-39-nugget.jpg",
+    desc: "🍗 하림 통가슴살 치킨너겟\n📦 1봉(500g) · 5,800원\n\n❌ 이마트몰 판매가 11,980원 → 💥 밍구네 5,800원‼️ (약 52% 저렴!)\n⭐ 이마트몰 평점 4.9점! ⭐ 상품평 24,000건 이상!\n닭가슴살 특유의 쫄깃한 고기 식감에~ 바삭바삭한 콘프레이크 튀김옷까지! 겉은 바삭하게! 속은 촉촉하게! 씹을수록 고소한 맛이 매력적인 상품입니다~😋",
+    gallery: [
+      { src: "images/26-2-39-nugget.jpg", cap: "하림 통가슴살 치킨너겟 🍗 — 1봉 (500g) · 5,800원" }
+    ],
+    options: [
+      { id: "d26_2_nugget_1", label: "1봉 (500g)", price: 5800, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_donkatsu",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "하림 피카츄 돈까스 💛",
+    badge: "‼ 하림 피카츄 돈까스 500g 6,900원 ‼",
+    img: "images/26-2-40-donkatsu.jpg",
+    desc: "💛 하림 피카츄 돈까스\n💥 1봉(500g) 공구특가 6,900원\n\n(시중 판매가 10,400원 → 약 34% 저렴!)\n학교 앞 분식집에서 먹던 추억의 피카츄 돈까스 기억하시죠?!ㅎㅎ\n바삭바삭한 튀김옷에 고소한 맛! 달콤한 소스까지 발라주면 추억의 그 맛 그대로~😍\n✔️ 믿고 먹는 하림! ✔️ 넉넉한 500g 구성! ✔️ 에어프라이어·프라이팬 간편 조리!",
+    gallery: [
+      { src: "images/26-2-40-donkatsu.jpg", cap: "하림 피카츄 돈까스 💛 — 1봉 (500g) · 6,900원" }
+    ],
+    options: [
+      { id: "d26_2_donkatsu_1", label: "1봉 (500g)", price: 6900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_kkotgetang",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "군산명물! 맛보장 어성호 국내산 꽃게탕 🦀",
+    badge: "‼ 1팩 한정! 어성호 국내산 꽃게탕 ‼",
+    img: "images/26-2-41-kkotgetang.jpg",
+    desc: "🦀 군산명물! 맛보장 어성호 국내산 꽃게탕!!\n📦 1팩 800g (2~3인분) · 17,900원 · 1팩 한정!\n\n(온라인 판매가 25,400원 → 💥 밍구네 17,900원!)\n⭐ 6시 내고향 출연! ⭐ 누적 리뷰 3,600개 이상!\n🦀 3대째 이어온 어선에서 직접 잡은 자연산 꽃게! 🇰🇷 국내산 꽃게와 채소로 푸짐하게 담았습니다~\n손질된 꽃게에 채소와 양념장까지 들어 있어 따로 꽃게 손질할 필요 없이 간편하게! 냄비에 내용물 넣고 물만 부어 약 15분 끓이면 칼칼하고 시원한 꽃게탕 완성👏\n꽃게살 쏙쏙 발라 밥이랑 먹고~ 남은 국물에는 라면사리나 밥까지 넣으면 최고! ❤️",
+    gallery: [
+      { src: "images/26-2-41-kkotgetang.jpg", cap: "군산명물! 맛보장 어성호 국내산 꽃게탕 🦀 — 1팩 (800g · 2~3인분) · 17,900원" }
+    ],
+    options: [
+      { id: "d26_2_kkotgetang_1", label: "1팩 (800g · 2~3인분)", price: 17900, stock: 1, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_seolleongtang",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "방가네 수제 가마솥 설렁탕 & 나주곰탕 🍲",
+    badge: "‼ 방가네 가마솥 설렁탕 & 나주곰탕 ‼",
+    img: "images/26-2-42-seolleongtang.jpg",
+    desc: "🍲 방가네 수제 가마솥 설렁탕 & 나주곰탕\n📦 1팩 600g · 1팩 4,500원 / 2팩 7,900원\n\n❤️ 설렁탕 + 나주곰탕 교차 선택 가능! (비고란에 드실 종류를 적어주세요)\n뽀얗고 진~한 설렁탕이냐! 맑고 깊은 감칠맛의 나주곰탕이냐! 아니~ 이 가격에 굳이 고민할 필요 있나요?! 하나 두개씩 골라 담으시면 되죠~🤣",
+    gallery: [
+      { src: "images/26-2-42-seolleongtang.jpg", cap: "🍲 방가네 수제 가마솥 설렁탕 (1팩 · 600g) — 4,500원" },
+      { src: "images/26-2-42-seolleongtang-2.jpg", cap: "🍲 방가네 수제 가마솥 나주곰탕 (1팩 · 600g) — 설렁탕·나주곰탕 교차 선택 가능" }
+    ],
+    options: [
+      { id: "d26_2_seolleongtang_1", label: "1팩 (600g)", price: 4500, stock: 20, unit: "팩" },
+      { id: "d26_2_seolleongtang_2", label: "2팩 (600g × 2)", price: 7900, stock: 20, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_makchang",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "겉바속쫄! 한입오븐막창 🐷",
+    badge: "‼ 앵콜 OPEN! 겉바속쫄 한입오븐막창 ‼",
+    img: "images/26-2-43-makchang.jpg",
+    desc: "🔥🐷 겉바속쫄! 한입오븐막창 앵콜 OPEN‼️\n🐷 한입오븐막창 1봉(500g + 막창소스) 9,900원\n\n지난번 맛있게 드셨다면?! 이번에 추가 구매 고고싱~!!ㅎㅎ\n막창 좋아하시는 분들~!! 이제 굳이 막창집까지 갈 필요 있나요?!😍 겉은 노릇노릇 바삭하게~ 속은 쫄깃쫄깃하게~ 씹을수록 입안 가득 퍼지는 고소함!\n충분한 세척과 숙성 과정을 거쳐 잡내는 줄이고, 막창 특유의 고소함과 쫄깃함은 살렸습니다!👍",
+    gallery: [
+      { src: "images/26-2-43-makchang.jpg", cap: "🐷 한입오븐막창 (1봉 · 500g + 막창소스) — 9,900원" },
+      { src: "images/26-2-43-makchang-2.jpg", cap: "🐷 에어프라이어에 구워낸 겉바속쫄 한입오븐막창" }
+    ],
+    options: [
+      { id: "d26_2_makchang_1", label: "1봉 (500g + 막창소스)", price: 9900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_someori",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "국내산 100% 한우 소머리 수육세트 🐂",
+    badge: "‼ 국내산 100% 한우 소머리 수육세트 ‼",
+    img: "images/26-2-44-someori.jpg",
+    desc: "🔥 국내산 100% 한우 소머리 수육세트 OPEN‼️\n🐂 한우 소머리 수육세트 750g · 💥 1세트 15,900원\n\n든든한 한 끼, 푸짐한 전골에는 2봉! 간단한 술안주로는 1봉이면 딱 좋습니다~^^\n📦 알찬 구성\n✔️ 한우 소머리 수육 300g ✔️ 사골육수 450g ✔️ 참소스 20g 별도 포함\n✔️ 마약소스(다진마늘+청양고추) <- 서비스 추가 증정!\n기본 참소스만으로도 맛있지만~ 수육을 더욱 맛있게 즐기실 수 있도록 청양고추와 마늘이 들어간 마약소스까지 추가로 챙겨드립니다!!",
+    gallery: [
+      { src: "images/26-2-44-someori.jpg", cap: "🐂 한우 소머리 수육세트 (한우 소머리 수육 300g + 사골육수 450g) — 15,900원" },
+      { src: "images/26-2-44-someori-2.jpg", cap: "🐂 파와 함께 푸짐하게 담은 한우 소머리 수육" }
+    ],
+    options: [
+      { id: "d26_2_someori_1", label: "1세트 (750g)", price: 15900, stock: 20, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_hotpack",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "국산 군용 대용량 핫팩 🔥",
+    badge: "‼ 국산 군용 대용량 핫팩 150g × 10개입 ‼",
+    img: "images/26-2-45-hotpack.jpg",
+    desc: "🔥 추위 걱정 끝! 국산 군용 대용량 핫팩 OPEN!\n💥 150g × 10개입 6,900원‼️ 개당 단돈 690원꼴!! 😱\n\n🥶 손 시려서 주머니에서 손 못 빼는 계절이 왔죠~? 이번엔 150g 군용 대용량으로 준비했습니다!!🔥\n🌡️ 최고 70℃! 평균 60℃ 강력 발열! ⏰ 무려 18시간 이상 지속되는 따뜻함!\n🇰🇷 100% 국내 생산! MADE IN KOREA!\n🪖 군인들의 혹한기 활동을 고려한 군용 핫팩! 포장 뜯고 흔들어 주면~ 공기와 만나 따끈따끈 발열 시작! 충전도 전기도 필요 없어요~👍\n🎒 아이들 등하굣길! 🚶 추운 겨울 출퇴근길! 🏕️ 캠핑·등산·낚시 등 야외활동! ⛳ 겨울 골프와 야외근무까지!",
+    gallery: [
+      { src: "images/26-2-45-hotpack.jpg", cap: "국산 군용 대용량 핫팩 🔥 — 150g × 10개입 · 6,900원" }
+    ],
+    options: [
+      { id: "d26_2_hotpack_1", label: "150g × 10개입", price: 6900, stock: 20, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_jjukkumi",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "꽃미남 쭈꾸미 🐙",
+    badge: "‼ 새로운 맛집 발견! 꽃미남 쭈꾸미 ‼",
+    img: "images/26-2-46-jjukkumi.jpg",
+    desc: "🐙🔥 새로운 맛집 발견!! 꽃미남 쭈꾸미 OPEN! 강.력.추.천\n💥 1봉(600g) 11,900원‼️\n\n🚨 회원님들~!! 맛있고 실한 쭈꾸미를 새롭게 찾았습니다!!😍\n쭈꾸미는 정말 잘 골라야 합니다!! 양념만 잔뜩 들어있고~ 막상 볶으면 쭈꾸미는 쪼그라들고...ㅠㅠ 그런 제품 말고!!\n원물부터 실하고~ 탱글탱글한 쭈꾸미!! 이번에 제대로 준비했습니다~!!👍\n🐙 A급 원물! 탱글쫄깃 꽃미남 쭈꾸미!!",
+    gallery: [
+      { src: "images/26-2-46-jjukkumi.jpg", cap: "꽃미남 쭈꾸미 🐙 — 1봉 (600g) · 11,900원" }
+    ],
+    options: [
+      { id: "d26_2_jjukkumi_1", label: "1봉 (600g)", price: 11900, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_miyeokguk",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "어보 가마솥 조개 미역국 🍲",
+    badge: "‼ 물만 붓고 5분! 어보 가마솥 조개 미역국 ‼",
+    img: "images/26-2-47-miyeokguk.jpg",
+    desc: "🍲 48시간 푹 고아낸 진한 사골 육수! 바지락살 듬뿍~ 가마솥 조개 미역국\n🥬 어보 가마솥 조개 미역국\n📦 1팩(187g / 약 3인분) · 💥 공동구매 초특가 4,500원‼️\n\n😍 미역국 하나 끓이려면 은근 손 많이 가시죠~? 이제는 물만 붓고 5분이면 끝!👍\n🔥 무려 48시간 푹 고아낸 특제 사골 육수!\n🥬 프리미엄 기장 숙성 미역 사용! 부드러우면서도 쫄깃한 식감!\n🐚 여기에 바지락살까지! 바지락 특유의 시원한 감칠맛이 더해져 진하면서도 깔끔한 국물 맛이 일품!😋",
+    gallery: [
+      { src: "images/26-2-47-miyeokguk.jpg", cap: "어보 가마솥 조개 미역국 🍲 — 1팩 (187g · 약 3인분) · 4,500원" }
+    ],
+    options: [
+      { id: "d26_2_miyeokguk_1", label: "1팩 (187g · 약 3인분)", price: 4500, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_jeonbokjuk",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "기장 연화리 가마솥 전복죽 🐚",
+    badge: "‼ 3팩 한정! 기장 연화리 가마솥 전복죽 ‼",
+    img: "images/26-2-48-jeonbokjuk.jpg",
+    desc: "🐚 기장 해녀촌 그 유명한 전복죽! 🔥 가마솥 전복죽\n🍲 기장 연화리 가마솥 전복죽\n📦 1팩(200g / 약 2인분) · 💥 1팩 6,900원 / 💥 2팩 12,900원 · 3팩 한정!!\n\n🚨 마켓컬리 리뷰 무려 9,100개 이상!\n🐚 자연산 미역과 다시마를 먹고 자란 국내산 완도 전복 사용! 전복 특유의 깊은 감칠맛과 고소한 풍미를 제대로 살렸어요😋\n🌾 제초제를 사용하지 않고 우렁이 농법으로 재배한 우리 쌀! 좋은 쌀과 완도산 전복이 만나 부드럽고 고소한 전복죽이 완성됩니다!💯",
+    gallery: [
+      { src: "images/26-2-48-jeonbokjuk.jpg", cap: "기장 연화리 가마솥 전복죽 🐚 — 1팩 (200g · 약 2인분) · 6,900원" }
+    ],
+    options: [
+      { id: "d26_2_jeonbokjuk_1", label: "1팩 (200g · 약 2인분)", price: 6900, stock: 3, unit: "팩" },
+      { id: "d26_2_jeonbokjuk_2", label: "2팩 세트 (200g × 2)", price: 12900, stock: 1, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_hotteok",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "정가네 수제 찹쌀호떡 🥞",
+    badge: "‼ 김나영도 반한 그 호떡! 정가네 찹쌀호떡 ‼",
+    img: "images/26-2-49-hotteok.jpg",
+    desc: "🥞 김나영도 반한 그 호떡‼️ 정가네 수제 찹쌀호떡\n💥 1팩(5개입) 5,900원‼️\n\n🚨 방송인 김나영 씨도 소개한 바로 그 호떡!!😍\n한번 먹으면 자꾸 생각나는 정가네 찹쌀호떡!❤️\n✅ 기름 쩐내 없이 깔끔하고! ✅ 꿀이 과하게 들어있지 않아 부담스럽지 않고! ✅ 쫀득쫀득한 찹쌀피에 담백한 달콤함까지!\n전자레인지에 간편하게 데워 먹어도 좋고~ 프라이팬에 살짝 구우면 겉은 노릇! 속은 쫀득쫀득~🥞",
+    gallery: [
+      { src: "images/26-2-49-hotteok.jpg", cap: "🥞 정가네 수제 찹쌀호떡 (1팩 · 5개입) — 5,900원" },
+      { src: "images/26-2-49-hotteok-2.jpg", cap: "🥞 쫀득한 찹쌀피 속 달콤한 호떡" },
+      { src: "images/26-2-49-hotteok-3.jpg", cap: "🥞 정가네 수제 찹쌀호떡" }
+    ],
+    options: [
+      { id: "d26_2_hotteok_1", label: "1팩 (5개입)", price: 5900, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_samgak",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "쉐푸드 참치마요 삼각김밥 🍙",
+    badge: "‼ 개당 1,300원꼴! 쉐푸드 참치마요 삼각김밥 ‼",
+    img: "images/26-2-50-samgak.jpg",
+    desc: "🍙 쉐푸드 참치마요 삼각김밥\n💥 1팩(330g / 3개입) 3,900원‼️ 🔥 개당 1,300원꼴! 초특가!! 소량 한정!\n\n🍚 바쁜 아침! 밥 챙겨 먹기 귀찮을 때! 냉동실에서 하나씩 꺼내~ 간편하게 데워 먹으면 끝!👍\n고슬고슬 윤기 나는 국내산 삼광미 밥에~ 고소한 참치마요가 듬뿍!🤤\n✅ 국내산 삼광미 사용! ✅ 국내산 김으로 더욱 고소하게! ✅ 고소한 참치마요 속재료 듬뿍! ✅ 자연해동 4시간 또는 전자레인지 30초! ✅ 냉동보관으로 필요할 때 간편하게!",
+    gallery: [
+      { src: "images/26-2-50-samgak.jpg", cap: "쉐푸드 참치마요 삼각김밥 🍙 — 1팩 (330g · 3개입) · 3,900원" }
+    ],
+    options: [
+      { id: "d26_2_samgak_1", label: "1팩 (330g · 3개입)", price: 3900, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_croissant",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "갈릭 크로와상 🥐",
+    badge: "‼ 9봉 한정! 갈릭 크로와상 ‼",
+    img: "images/26-2-51-croissant.jpg",
+    desc: "🥐 갈릭 크로와상 1봉(200g / 10개입)\n💥 특가 5,900원‼️ 🚨 9봉 한정 수량!\n\n이거 진짜 냉동실에 쟁여두면 너무 좋아요!👍 아침 식사부터 아이들 간식~ 출출한 밤 야식까지!\n겉은 바삭바삭~ 속은 촉촉! 한입 베어 물면 크로와상 결 사이로 진한 갈릭버터 풍미가 사르르~🤤\n🧄 국산 생마늘로 만든 갈릭크림 듬뿍! 🥐 저온숙성 반죽으로 완성한 겉바속촉 식감! 🧈 고소한 버터향과 달콤짭짤한 갈릭의 조화!\n❌ 해동 필요 없음! ❌ 예열 필요 없음! ⭕ 에어프라이어에 단 4분이면 완성‼️",
+    gallery: [
+      { src: "images/26-2-51-croissant.jpg", cap: "🥐 갈릭 크로와상 (1봉 · 200g / 10개입) — 5,900원" },
+      { src: "images/26-2-51-croissant-2.jpg", cap: "🥐 겉바속촉 갈릭 크로와상" }
+    ],
+    options: [
+      { id: "d26_2_croissant_1", label: "1봉 (200g · 10개입)", price: 5900, stock: 9, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_pyeonyuk",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "맛기픈 옛날 통편육 🐷",
+    badge: "‼ 맛기픈 옛날 통편육 250g 4,900원 ‼",
+    img: "images/26-2-52-pyeonyuk.jpg",
+    desc: "🐷 맛기픈 옛날 통편육\n💥 1팩(250g) 4,900원‼️\n\n껍데기만 많은 편육 말고~ 고기 씹는 맛 제대로 느껴지는 쫀득쫀득 옛날식 통편육😋\n✔️ 100% 국내산 돼지고기 ✔️ 통포장이라 원하는 두께로!\n그냥 썰어서 새우젓 콕~ 해도 맛있지만 요즘은 이렇게 많이 드시더라고요🔥\n🥢 요즘 핫한 참소스 냉편육 TIP!\n접시 바닥에 참소스 촤악~ → 얇게 썬 양파를 깔고 → 그 위에 편육을 차곡차곡! → 부추 + 채 썬 청양고추 살짝~ 💚 마지막에 와사비 꼭! 살짝 얹어 드세요! 이게 진짜 맛의 킥입니다😋",
+    gallery: [
+      { src: "images/26-2-52-pyeonyuk.jpg", cap: "🐷 맛기픈 옛날 통편육 (1팩 · 250g) — 4,900원" },
+      { src: "images/26-2-52-pyeonyuk-2.jpg", cap: "🐷 참소스에 곁들인 쫀득한 옛날 통편육" }
+    ],
+    options: [
+      { id: "d26_2_pyeonyuk_1", label: "1팩 (250g)", price: 4900, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_nurungji",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "별미 가마솥 누룽지 🌾",
+    badge: "‼ 돌아왔습니다! 별미 가마솥 누룽지 520g ‼",
+    img: "images/26-2-53-nurungji.jpg",
+    desc: "🌾 별미 가마솥 누룽지 520g\n💥 1봉 5,500원‼️\n\n드디어 돌아왔습니다!!😍 기억하시죠~? 그때 그 시절~ 고소하고 바삭바삭했던 바로 그 누룽지!!\n잊을 만~하니 다시 돌아왔습니다👏👏 마트에서 구매하시던 그 누룽지를 밍구네에서 훨씬 부담 없이 만나보세요🔥",
+    gallery: [
+      { src: "images/26-2-53-nurungji.jpg", cap: "별미 가마솥 누룽지 🌾 — 1봉 (520g) · 5,500원" }
+    ],
+    options: [
+      { id: "d26_2_nurungji_1", label: "1봉 (520g)", price: 5500, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_kkomak",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "엄지네 꼬막무침 🥢",
+    badge: "‼ 줄 서서 먹는 강릉 맛집! 엄지네 꼬막무침 ‼",
+    img: "images/26-2-54-kkomak.jpg",
+    desc: "🥢 줄 서서 먹는 강릉 맛집! 엄지네 꼬막무침 OPEN!\n🐚 엄지네 꼬막무침 333g (넉넉한 2인분) · 💛 특별 가 19,500원‼️\n\n강릉 가면 생각나는 바로 그 맛!🤤 엄지네 포장마차 꼬막무침을 이제 집에서 편하게 즐겨보세요~\n🇰🇷 국내산 여수 새꼬막 사용! 탱글탱글한 꼬막살에 엄지네 특제 비법소스를 촉촉하게 버무려~ 짭조름하면서 고소한 감칠맛까지!😋\n💡 쪽파와 청양고추 송송 썰어 넣고 김이나 깻잎에 싸서 한입~ 남은 꼬막과 양념에는 밥 넣고 슥슥~ 들기름까지 더하면 꼬막비빔밥 완성!💛\n⏱️ 해동 후 약 10분이면 간편하게 완성!",
+    gallery: [
+      { src: "images/26-2-54-kkomak.jpg", cap: "🥢 엄지네 꼬막무침 (333g · 2인분) — 19,500원" },
+      { src: "images/26-2-54-kkomak-2.jpg", cap: "🥢 쫄깃한 꼬막에 새콤달콤 비법 양념을 더한 엄지네 꼬막무침" }
+    ],
+    options: [
+      { id: "d26_2_kkomak_1", label: "1팩 (333g · 2인분)", price: 19500, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_pho",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "고기 듬뿍! 하노이 쌀국수 🍜",
+    badge: "‼ 고기 듬뿍 하노이 쌀국수 1팩 5,900원 ‼",
+    img: "images/26-2-55-pho.jpg",
+    desc: "🍜🔥 고기 듬뿍! 진~한 하노이 쌀국수 !\n💰 1팩 5,900원‼️\n\n뜨끈하고 진한 국물 생각날 때 집에서 간편하게 즐기는 고기 듬뿍 쌀국수🍜\n🥩 고기 고명 듬뿍! 사골 육수에 팔각·계피·생강을 더해 깊고 진한 풍미를 살렸어요.\n복잡하게 육수 내고 준비할 필요 없이 냉동실에서 꺼내 간편하게 한 그릇 완성👍\n비 오는 날 뜨끈하게~ 술 마신 다음 날 해장용으로~ 출출할 때 간단한 한 끼로도 좋아요😋",
+    gallery: [
+      { src: "images/26-2-55-pho.jpg", cap: "고기 듬뿍! 하노이 쌀국수 🍜 — 1팩 · 5,900원" }
+    ],
+    options: [
+      { id: "d26_2_pho_1", label: "1팩", price: 5900, stock: 20, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_bokkeumbap",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "애슐리 통새우 볶음밥 🍤",
+    badge: "‼ 애슐리 통새우 볶음밥 230g × 2봉 4,900원 ‼",
+    img: "images/26-2-56-bokkeumbap.jpg",
+    desc: "🍤🍚 와우! 애슐리 통새우 볶음밥\n👉 230g × 2봉 1세트 4,900원‼️\n\n이거 애슐리 볶음밥 중에서도 진짜 맛있는 새우볶음밥이에요~💗\n탱글탱글 통새우가 쏙쏙!🦐 고슬고슬한 밥에 4가지 채소와 보들보들 스크램블 에그까지 듬뿍~ 냉동볶음밥인데도 재료가 제법 실하게 들어있어서 한 끼 제대로 먹는 느낌👍",
+    gallery: [
+      { src: "images/26-2-56-bokkeumbap.jpg", cap: "🍤 애슐리 통새우 볶음밥 (230g × 2봉 1세트) — 4,900원" },
+      { src: "images/26-2-56-bokkeumbap-2.jpg", cap: "🍤 고슬고슬한 밥에 통새우가 쏙쏙" },
+      { src: "images/26-2-56-bokkeumbap-3.jpg", cap: "🍤 통새우와 채소가 듬뿍" },
+      { src: "images/26-2-56-bokkeumbap-4.jpg", cap: "🍤 조리 방법 TIP" }
+    ],
+    options: [
+      { id: "d26_2_bokkeumbap_1", label: "1세트 (230g × 2봉)", price: 4900, stock: 20, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_mandu",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "조정애 명인 얇피통통 만두 2종 ⭐",
+    badge: "‼ 조정애 명인 얇피통통 만두 2종! 1팩 2,900원 ‼",
+    img: "images/26-2-57-mandu.jpg",
+    desc: "⭐ 조정애 명인 얇피통통 만두 2종 ⭐\n💥 공구특가 👉 아무거나 1팩 2,900원‼️ 🔥 아무거나 2팩 5,000원‼️\n\n🌶 얇피통통 김치만두 (280g / 10알 · 구매가능 수량 12) — 아삭한 김치 식감에 매콤깔끔한 맛!\n🔥 얇피통통 갈비만두 (280g / 10알 · 구매가능 수량 14) — 달달짭짤한 갈비 풍미! 아이들도 좋아할 맛👍\n\n속은 꽉 차고! 만두피는 얇고 쫀득하게!\n✔ 전자레인지 OK ✔ 찜기에 쪄도 OK ✔ 바삭하게 튀겨도 OK ✔ 만두국으로도 OK",
+    gallery: [
+      { src: "images/26-2-57-mandu.jpg", cap: "조정애 명인 얇피통통 만두 2종 ⭐ — 김치만두 1팩 (280g · 10알) · 2,900원" }
+    ],
+    options: [
+      { id: "d26_2_mandu_1", label: "김치만두 1팩 (280g · 10알)", price: 2900, stock: 12, unit: "팩" },
+      { id: "d26_2_mandu_2", label: "갈비만두 1팩 (280g · 10알)", price: 2900, stock: 14, unit: "팩" },
+      { id: "d26_2_mandu_3", label: "김치만두 2팩 세트 (280g × 2)", price: 5000, stock: 6, unit: "세트" },
+      { id: "d26_2_mandu_4", label: "갈비만두 2팩 세트 (280g × 2)", price: 5000, stock: 7, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_samgyetang",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "프리미엄 능이삼계탕 🐔",
+    badge: "‼ 3팩 한정! 프리미엄 능이삼계탕 1.3kg ‼",
+    img: "images/26-2-58-samgyetang.jpg",
+    desc: "🐔🍄 프리미엄 능이삼계탕\n💥 1.3kg 대용량 · 💰 1팩 11,900원 [3팩 한정]\n\n✨ 집에서는 끓이기만 하면 끝! 전문점에서 먹는 것 같은 진한 능이삼계탕을 집에서 간편하게 즐겨보세요.😋\n🍄 자연산 능이버섯의 깊은 향 🐓 국내산 무항생제 닭 한 마리 통째로! 🌿 인삼 · 대추 · 마늘 등 한방 재료 듬뿍 🍚 국내산 찹쌀까지 가득 채운 프리미엄 구성!\n진한 능이 육수에 은은한 버섯 향까지 더해져 한 그릇만 먹어도 몸이 든든해지는 보양식입니다. 💛",
+    gallery: [
+      { src: "images/26-2-58-samgyetang.jpg", cap: "프리미엄 능이삼계탕 🐔 — 1팩 (1.3kg) · 11,900원" }
+    ],
+    options: [
+      { id: "d26_2_samgyetang_1", label: "1팩 (1.3kg)", price: 11900, stock: 3, unit: "팩" }
+    ]
+  },
+  {
+    id: "d26_2_gopchang",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "오발탄 소곱창구이 🐂",
+    badge: "‼ 마켓컬리 인기상품! 오발탄 소곱창구이 9,800원 ‼",
+    img: "images/26-2-59-gopchang.jpg",
+    desc: "🐂🔥 오발탄 소곱창구이 !! 🔥🐂\n🏆🥇 마켓컬리 소곱창 인기상품! 🔥 리뷰만 무려 3,300개 이상!!\n\n곱창 좋아하시는 분들은 주목하세요‼️ 집에서 굽기만 하면 고소한 곱이 꽉~ 찬 소곱창 한 접시 완성🤤\n💸 마켓컬리 판매가 ❌ 16,990원\n⬇️⬇️⬇️ 🎉 밍구네 공구 초특가 🐂 1봉 단 9,800원‼️",
+    gallery: [
+      { src: "images/26-2-59-gopchang.jpg", cap: "🐂 오발탄 소곱창구이 (1봉) — 9,800원" },
+      { src: "images/26-2-59-gopchang-2.jpg", cap: "🐂 노릇하게 구운 소곱창" },
+      { src: "images/26-2-59-gopchang-3.jpg", cap: "🐂 고소한 곱이 꽉 찬 소곱창구이" }
+    ],
+    options: [
+      { id: "d26_2_gopchang_1", label: "1봉", price: 9800, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_muneo",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "오동통 가문어 통족 세트 🐙",
+    badge: "‼ 3봉 한정! 오동통 가문어 통족 세트 ‼",
+    img: "images/26-2-60-muneo.jpg",
+    desc: "🐙💥 오동통 가문어 통족 세트 OPEN!! 💥🐙\n🤎 1세트(240g) 5,900원!! · 3봉 한정!\n\n✨ 맥주 안주 끝판왕🍺 ✨ 아이들 간식도 OK👌 ✨ 캠핑·야식·홈술까지 완벽!!\n━━━━━━━━━━━━━━━",
+    gallery: [
+      { src: "images/26-2-60-muneo.jpg", cap: "🐙 오동통 가문어 통족 세트 (1세트 · 240g) — 5,900원" },
+      { src: "images/26-2-60-muneo-2.jpg", cap: "🐙 초장과 함께 즐기는 가문어 통족" }
+    ],
+    options: [
+      { id: "d26_2_muneo_1", label: "1세트 (240g)", price: 5900, stock: 3, unit: "세트" }
+    ]
+  },
+  {
+    id: "d26_2_yogurtbar",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "라라스윗 저당 과일 생요거트바 70ml 🍓",
+    badge: "‼ 편의점 품절대란! 라라스윗 생요거트바 ‼",
+    img: "images/26-2-61-yogurtbar.jpg",
+    desc: "🍓🥭🍑 라라스윗 저당 과일 생요거트바 70ml\n💥 1개 1,400원\n💥 3개 3,900원\n💥 5개 5,900원\n\n🍓 옵션 선택 필수!!\n② 복숭아 생요거트바\n③ 애플망고 생요거트바\n\n편의점에서 품절 대란이었던 라라스윗 요거트바! 😍 부드러운 생요거트에 신선한 과육을 듬뿍 담아 입안에서 사르르 녹는 프리미엄 아이스크림입니다.\n✔️ 저당 아이스크림 (당류 3g) ✔️ 1개 약 80kcal 내외 ✔️ 생요거트 사용으로 더욱 부드러운 맛 ✔️ 과육이 콕콕 들어가 더욱 상큼하게!",
+    gallery: [
+      { src: "images/26-2-61-yogurtbar.jpg", cap: "라라스윗 저당 과일 생요거트바 70ml 🍓 — 복숭아 생요거트바 1개 · 1,400원" }
+    ],
+    options: [
+      { id: "d26_2_yogurtbar_1", label: "복숭아 생요거트바 1개", price: 1400, stock: 20, unit: "개" },
+      { id: "d26_2_yogurtbar_2", label: "복숭아 생요거트바 3개", price: 3900, stock: 20, unit: "개" },
+      { id: "d26_2_yogurtbar_3", label: "복숭아 생요거트바 5개", price: 5900, stock: 20, unit: "개" },
+      { id: "d26_2_yogurtbar_4", label: "애플망고 생요거트바 1개", price: 1400, stock: 20, unit: "개" },
+      { id: "d26_2_yogurtbar_5", label: "애플망고 생요거트바 3개", price: 3900, stock: 20, unit: "개" },
+      { id: "d26_2_yogurtbar_6", label: "애플망고 생요거트바 5개", price: 5900, stock: 20, unit: "개" }
+    ]
+  },
+  {
+    id: "d26_2_gogumachip",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "마성의 고구마칩 🍠",
+    badge: "‼ 자꾸 손이 가는 마성의 고구마칩 ‼",
+    img: "images/26-2-62-gogumachip.jpg",
+    desc: "🍠✨ 마성의 고구마칩 ✨🍠\n💰 👉 1봉 5,000원‼️\n\n얇게 썰어 바삭하게 튀긴 👉 달콤한 고구마칩🍠😆\n한입 먹으면 👉 \"자꾸 손이 가는 마성의 간식\" 👋👋\n✔ 원물 그대로 담은 건강한 맛 ✔ 바삭 + 달콤한 중독성 👉 한번 먹으면 멈추기 힘듭니다",
+    gallery: [
+      { src: "images/26-2-62-gogumachip.jpg", cap: "마성의 고구마칩 🍠 — 1봉 · 5,000원" }
+    ],
+    options: [
+      { id: "d26_2_gogumachip_1", label: "1봉", price: 5000, stock: 20, unit: "봉" }
+    ]
+  },
+  {
+    id: "d26_2_paraegim",
+    date: '12/26 (토)',
+    category: '2차 특가',
+    openAfter: "2026-12-26T11:30:00+09:00",
+    title: "밥도둑 갓구운 파래김 🌿",
+    badge: "‼ 바싹빠삭! 밥도둑 갓구운 파래김 ‼",
+    img: "images/26-2-63-paraegim.jpg",
+    desc: "✨🌿 밥도둑 갓구운 파래김 🌿✨\n🔥완전 바싹빠삭!!!\n📦 1봉 (30장) · 💴 6,500원\n\n👉 밥 안 먹던 어른·아이도 숟가락 들게 만드는 마성의 김… 진짜 구매 필수예요 🤤💚",
+    gallery: [
+      { src: "images/26-2-63-paraegim.jpg", cap: "밥도둑 갓구운 파래김 🌿 — 1봉 (30장) · 6,500원" }
+    ],
+    options: [
+      { id: "d26_2_paraegim_1", label: "1봉 (30장)", price: 6500, stock: 20, unit: "봉" }
     ]
   }
 ];
@@ -1020,6 +2093,33 @@ PRODUCTS.forEach(p => p.options.forEach(o => {
 }));
 let payMethod = '계좌이체';
 let submitting = false;
+let lastLockState = null;
+
+// 옵션 단위 (봉/팩/세트/개/박스/알 ...) : 옵션에 unit이 없으면 label에서 추정, 기본 '개'
+function getOptUnit(o) {
+  if (!o) return '개';
+  if (o.unit) return o.unit;
+  const l = String(o.label || '');
+  if (l.includes('세트')) return '세트';
+  for (const u of ['박스', '판', '봉', '팩', '알', '병', '줄', '송이', '개']) {
+    if (l.includes(u)) return u;
+  }
+  return '개';
+}
+
+// openAfter 시각 전에는 주문 불가(잠금) 상태
+function isOpenLocked(p) {
+  return !!(p && p.openAfter && Date.now() < Date.parse(p.openAfter));
+}
+
+function lockTimeLabel(p) {
+  const t = p && p.openAfter ? Date.parse(p.openAfter) : NaN;
+  if (isNaN(t)) return '';
+  const kst = new Date(t + 9 * 3600 * 1000);
+  const hh = String(kst.getUTCHours()).padStart(2, '0');
+  const mm = String(kst.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
 
 function fmt(n) { return n.toLocaleString('ko-KR') + '원'; }
 
@@ -1094,8 +2194,10 @@ function showSoldOutModal(items) {
     row.className = 'soldout-item';
     const name = it.name || '선택하신';
     const remain = Number(it.remain) || 0;
+    const foundIt = it.optionId ? findOption(it.optionId) : null;
+    const unit = foundIt ? getOptUnit(foundIt.o) : '개';
     row.innerHTML = `<div class="soldout-msg">죄송합니다! <strong>${escapeHtml(name)}</strong> 상품은 재고 소진으로 주문이 어려워요 😢</div>` +
-      `<div class="soldout-remain">남은 수량: <strong>${remain}개</strong></div>`;
+      `<div class="soldout-remain">남은 수량: <strong>${remain}${unit}</strong></div>`;
     list.appendChild(row);
   });
   document.getElementById('soldout-modal').classList.add('open');
@@ -1152,7 +2254,7 @@ function renderCats(dateProducts) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'cat-chip' + (activeCat === c ? ' active' : '');
-    const icon = c === '새벽과일' ? '🍑 ' : c === '공구' ? '🛍️ ' : '';
+    const icon = c === '새벽과일' ? '🍑 ' : c === '2차 특가' ? '⏰ ' : c === '공구' ? '🛍️ ' : '';
     btn.textContent = `${icon}${c} ${counts[c]}`;
     btn.onclick = () => { activeCat = c; render(); };
     el.appendChild(btn);
@@ -1174,15 +2276,18 @@ function render() {
   list.innerHTML = '';
 
   let totalQty = 0, totalAmt = 0;
+  const selUnits = new Set();
   PRODUCTS.forEach(p => p.options.forEach(o => {
     const q = cart[o.id] || 0;
     totalQty += q;
     totalAmt += q * o.price;
+    if (q > 0) selUnits.add(getOptUnit(o));
   }));
 
   const visible = activeCat === '전체' ? dateProducts : dateProducts.filter(p => p.category === activeCat);
   visible.forEach(p => {
     const visibleOpts = getVisibleOptions(p);
+    const locked = isOpenLocked(p);
     let prodRemain = 0;
     let prodAvailTotal = 0;
     let prodSelected = false;
@@ -1194,28 +2299,33 @@ function render() {
       if (q > 0) prodSelected = true;
     });
     const isCardSoldout = prodAvailTotal === 0;
+    const unitSet = [...new Set(visibleOpts.map(getOptUnit))];
+    const remainText = isCardSoldout ? '마감된 상품입니다' : (unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`);
+    const lockBadge = locked ? `<span class="lock-badge">⏰ ${lockTimeLabel(p)} 이후 주문 가능</span>` : '';
 
     const card = document.createElement('div');
     card.id = 'prod-' + p.id;
-    card.className = 'product-card' + (prodSelected ? ' has-selected' : '') + (isCardSoldout ? ' is-soldout' : '');
+    card.className = 'product-card' + (prodSelected ? ' has-selected' : '') + (isCardSoldout ? ' is-soldout' : '') + (locked ? ' is-locked' : '');
     let optsHtml = visibleOpts.map(o => {
       const q = cart[o.id] || 0;
       const avail = stocks[o.id] ?? o.stock;
       const rem = Math.max(0, avail - q);
       const isOptSoldout = avail === 0;
+      const unit = getOptUnit(o);
+      const stepOff = locked || isOptSoldout;
       return `
-        <div class="opt-row ${q > 0 ? 'selected' : ''} ${isOptSoldout ? 'is-soldout' : ''}">
+        <div class="opt-row ${q > 0 ? 'selected' : ''} ${isOptSoldout ? 'is-soldout' : ''} ${locked ? 'is-locked' : ''}">
           <div class="opt-info">
             <div class="opt-name">${o.label}</div>
             <div class="opt-sub">
               <span class="opt-price">${fmt(o.price)}</span>
-              <span class="opt-stock ${rem <= 5 ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : `재고: ${rem}개`}</span>
+              <span class="opt-stock ${rem <= 5 ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : `재고: ${rem}${unit}`}</span>
             </div>
           </div>
           <div class="stepper">
-            <button class="step-btn" type="button" ${q <= 0 || isOptSoldout ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
-            <div class="step-qty">${q}개</div>
-            <button class="step-btn" type="button" ${rem <= 0 || isOptSoldout ? 'disabled' : ''} onclick="chg('${o.id}', 1)">+</button>
+            <button class="step-btn" type="button" ${q <= 0 || stepOff ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
+            <div class="step-qty">${q}${unit}</div>
+            <button class="step-btn" type="button" ${rem <= 0 || stepOff ? 'disabled' : ''} onclick="chg('${o.id}', 1)">+</button>
           </div>
         </div>
       `;
@@ -1229,9 +2339,9 @@ function render() {
           ${photoBadge}
         </div>
         <div class="product-meta">
-          <div class="quote-bar">${p.badge}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
+          <div class="quote-bar">${p.badge}${lockBadge}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
           <div class="product-title">${p.title}</div>
-          <div class="product-remain">${isCardSoldout ? '마감된 상품입니다' : `${prodRemain}개 남았어요!`} <span class="detail-hint">상세·사진 더보기 ›</span></div>
+          <div class="product-remain">${remainText} <span class="detail-hint">상세·사진 더보기 ›</span></div>
         </div>
       </div>
       <div class="opt-list">${optsHtml}</div>
@@ -1239,11 +2349,12 @@ function render() {
     list.appendChild(card);
   });
 
-  document.getElementById('total-count').textContent = totalQty > 0 ? `${totalQty}개 선택됨` : '선택한 상품 없음';
+  document.getElementById('total-count').textContent = totalQty > 0 ? (selUnits.size === 1 ? `${totalQty}${[...selUnits][0]} 선택됨` : `${totalQty}개 선택됨`) : '선택한 상품 없음';
   document.getElementById('total-amount').textContent = fmt(totalAmt);
   const submitBtn = document.getElementById('submit-btn');
   submitBtn.disabled = submitting || totalQty === 0;
   submitBtn.textContent = submitting ? '주문 접수 중...' : '주문하기';
+  lastLockState = PRODUCTS.some(p => isOpenLocked(p));
 }
 
 function openDetail(prodId) {
@@ -1258,6 +2369,18 @@ function openDetail(prodId) {
   document.getElementById('modal-price-range').textContent = minP === maxP ? fmt(minP) : `${fmt(minP)} ~ ${fmt(maxP)}`;
   document.getElementById('modal-date').textContent = `수령일: ${p.date} · 야당동 매장 방문 수령`;
   document.getElementById('modal-desc').textContent = p.desc || '';
+
+  const locked = isOpenLocked(p);
+  const lockEl = document.getElementById('modal-lock');
+  if (lockEl) {
+    lockEl.style.display = locked ? 'block' : 'none';
+    lockEl.textContent = `⏰ ${lockTimeLabel(p)} 이후 주문 가능`;
+  }
+  const selBtn = document.getElementById('detail-select-btn');
+  if (selBtn) {
+    selBtn.disabled = locked;
+    selBtn.textContent = locked ? `⏰ ${lockTimeLabel(p)} 이후 주문 가능` : '옵션 선택하기';
+  }
 
   const gal = document.getElementById('modal-gallery');
   const galTitle = document.getElementById('modal-gallery-title');
@@ -1285,6 +2408,8 @@ function closeDetail() {
 
 function selectFromDetail() {
   const id = currentDetailId;
+  const p = PRODUCTS.find(x => x.id === id);
+  if (isOpenLocked(p)) return;
   closeDetail();
   if (id) {
     const el = document.getElementById('prod-' + id);
@@ -1293,6 +2418,8 @@ function selectFromDetail() {
 }
 
 function chg(id, delta) {
+  const found = findOption(id);
+  if (!found || isOpenLocked(found.p)) return;
   const cur = cart[id] || 0;
   const avail = stocks[id] ?? 0;
   const next = cur + delta;
@@ -1316,10 +2443,11 @@ function showReceipt(name, phone, note, items, serverTotal) {
     const found = findOption(it.optionId);
     const label = found ? `[${found.p.date}] ${found.p.title} - ${found.o.label}` : (it.label || it.optionId);
     const lineTotal = found ? found.o.price * it.qty : 0;
+    const unit = found ? getOptUnit(found.o) : '개';
     total += lineTotal;
     const row = document.createElement('div');
     row.className = 'receipt-row';
-    row.innerHTML = `<span>${escapeHtml(label)} × ${it.qty}개</span><strong>${fmt(lineTotal)}</strong>`;
+    row.innerHTML = `<span>${escapeHtml(label)} × ${it.qty}${unit}</span><strong>${fmt(lineTotal)}</strong>`;
     rItems.appendChild(row);
   });
   if (typeof serverTotal === 'number' && serverTotal > 0) total = serverTotal;
@@ -1363,10 +2491,13 @@ function submitOrder() {
   err.style.display = 'none';
 
   const items = [];
-  PRODUCTS.forEach(p => p.options.forEach(o => {
-    const q = cart[o.id] || 0;
-    if (q > 0) items.push({ optionId: o.id, label: `[${p.date}] ${p.title} - ${o.label}`, qty: q });
-  }));
+  PRODUCTS.forEach(p => {
+    if (isOpenLocked(p)) return;
+    p.options.forEach(o => {
+      const q = cart[o.id] || 0;
+      if (q > 0) items.push({ optionId: o.id, label: `[${p.date}] ${p.title} - ${o.label}`, qty: q });
+    });
+  });
   if (items.length === 0) {
     err.textContent = '선택한 상품이 없어요. 수량을 선택해 주세요.';
     err.style.display = 'block';
@@ -1509,6 +2640,16 @@ loadStocks();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) loadStocks();
 });
+// 11:30 같은 오픈 시각이 지나면 새로고침 없이도 잠금이 자동으로 풀리게 한다
+setInterval(() => {
+  if (!stocksLoaded) return;
+  const lockedNow = PRODUCTS.some(p => isOpenLocked(p));
+  if (lastLockState !== null && lastLockState !== lockedNow) {
+    const modalOpen = document.getElementById('detail-modal').classList.contains('open');
+    if (modalOpen && currentDetailId) openDetail(currentDetailId);
+    render();
+  }
+}, 5000);
 </script>
 </body>
 </html>
