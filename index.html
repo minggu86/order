@@ -3218,11 +3218,14 @@ function render() {
               <span class="opt-stock ${(!isPreorder && !o.preorder && rem <= 5) ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : ((isPreorder || o.preorder) ? '선주문 (주문가능)' : `재고: ${rem}${unit}`)}</span>
             </div>
           </div>
-          <div class="stepper">
-            <button class="step-btn" type="button" ${q <= 0 || stepOff ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
-            <div class="step-qty">${q}${unit}</div>
-            <button class="step-btn" type="button" ${rem <= 0 || stepOff ? 'disabled' : ''} onclick="chg('${o.id}', 1)">+</button>
-          </div>
+          ${o.id === 'g1226_2780_1'
+            ? `<div style="padding:6px 12px; border-radius:999px; background:${q > 0 ? 'var(--accent)' : '#f3f4f6'}; color:${q > 0 ? '#fff' : 'var(--ink)'}; font-size:13px; font-weight:800; flex-shrink:0;">${q}세트</div>`
+            : `<div class="stepper">
+                <button class="step-btn" type="button" ${q <= 0 || stepOff ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
+                <div class="step-qty">${q}${unit}</div>
+                <button class="step-btn" type="button" ${rem <= 0 || stepOff ? 'disabled' : ''} onclick="chg('${o.id}', 1)">+</button>
+              </div>`
+          }
         </div>
       `;
     }).join('');
@@ -3426,9 +3429,9 @@ function renderChickenFlavorBox() {
       : `현재 ${curSum}봉 선택됨 · ${3 - rem}봉 더 고르면 ${sets + 1}세트가 돼요`);
 
   return `
-    <div class="flavor-box">
-      <button type="button" class="flavor-trigger" style="padding:10px 12px;" onclick="toggleChickenFlavorMenu()">
-        <span>${escapeHtml(triggerText)}</span>
+    <div class="flavor-box" style="border:1.5px solid var(--accent); background:#fff8f4;">
+      <button type="button" class="flavor-trigger" style="padding:12px 14px; font-size:15px; font-weight:800; color:var(--accent); background:#fff8f4;" onclick="toggleChickenFlavorMenu()">
+        <span>👇 ${escapeHtml(triggerText)}</span>
         <span>${chickenFlavorOpen ? '▲' : '▼'}</span>
       </button>
       <div class="flavor-custom ${chickenFlavorOpen ? 'open' : ''}">
