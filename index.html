@@ -724,6 +724,53 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+.sort-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  scrollbar-width: none;
+}
+.sort-strip::-webkit-scrollbar { display: none; }
+.sort-chip {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--sub);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sort-chip.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.pill-low {
+  display: inline-block;
+  background: #fff1e6;
+  color: #d9480f;
+  border: 1px solid #ffd8a8;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-left: 5px;
+}
+.pill-fast-deadline {
+  display: inline-block;
+  background: #fff0f0;
+  color: #e03131;
+  border: 1px solid #ffc9c9;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-left: 5px;
+}
 .cart-item {
   display: flex;
   align-items: center;
@@ -1101,7 +1148,8 @@ body {
       <div class="hero-meta" id="hero-meta"></div>
     </div>
 
-    <div class="cat-strip" id="cat-strip" style="margin-bottom: 12px;"></div>
+    <div class="cat-strip" id="cat-strip" style="margin-bottom: 6px;"></div>
+    <div class="sort-strip" id="sort-strip" style="margin-bottom: 10px;"></div>
     <div class="product-list" id="product-list" style="margin-bottom: 14px;"></div>
 
     <div class="section-title" style="margin-bottom: 8px;">주문자 정보</div>
@@ -3383,6 +3431,7 @@ function getActiveEvents() {
 
 let activeDate = (getActiveEvents()[0] && getActiveEvents()[0].id) || '';
 let activeCat = '전체';
+let activeSort = 'default';
 let prodSearchQ = '';
 let currentDetailId = null;
 let stocks = JSON.parse(localStorage.getItem('minggu_stocks_v3') || 'null') || {};
@@ -3607,10 +3656,22 @@ function clearProdSearch() {
   if (inp) inp.value = '';
   onProdSearch('');
 }
+function renderSorts() {
+  const el = document.getElementById('sort-strip');
+  if (!el) return;
+  const opts = [
+    { id: 'default', label: '기본순' },
+    { id: 'urgent', label: '마감임박순' },
+    { id: 'name', label: '이름순' },
+    { id: 'price', label: '낮은가격순' }
+  ];
+  el.innerHTML = opts.map(o => `<button type="button" class="sort-chip ${activeSort === o.id ? 'active' : ''}" onclick="activeSort='${o.id}';render();">${o.label}</button>`).join('');
+}
 function render() {
   if (!stocksLoaded) {
     document.getElementById('date-strip').innerHTML = '';
     document.getElementById('cat-strip').innerHTML = '';
+    const ss = document.getElementById('sort-strip'); if (ss) ss.innerHTML = '';
     document.getElementById('product-list').innerHTML = '<div style="text-align:center; padding:44px 16px; color:var(--muted); font-size:14px;">주문서를 불러오는 중이에요...</div>';
     return;
   }
@@ -3626,6 +3687,7 @@ function render() {
   } else {
     renderCats(dateProducts);
   }
+  renderSorts();
 
   const list = document.getElementById('product-list');
   list.innerHTML = '';
@@ -3639,10 +3701,19 @@ function render() {
     if (q > 0) selUnits.add(getOptUnit(o));
   }));
 
+  const prodRemTotal = p => getVisibleOptions(p).reduce((s, o) => s + Math.max(0, (stocks[o.id] ?? o.stock) - (cart[o.id] || 0)), 0);
+  const prodMinPrice = p => Math.min(...getVisibleOptions(p).map(o => o.price));
   const visible = ((isSearching || activeCat === '전체') ? dateProducts : dateProducts.filter(p => p.category === activeCat)).slice().sort((a, b) => {
     const aSold = isProductSoldout(a) ? 1 : 0;
     const bSold = isProductSoldout(b) ? 1 : 0;
     if (aSold !== bSold) return aSold - bSold;
+    if (activeSort === 'name') return (a.title || '').localeCompare(b.title || '', 'ko');
+    if (activeSort === 'price') return prodMinPrice(a) - prodMinPrice(b);
+    if (activeSort === 'urgent') {
+      const aUrg = a.preorder ? 9999 : prodRemTotal(a);
+      const bUrg = b.preorder ? 9999 : prodRemTotal(b);
+      if (aUrg !== bUrg) return aUrg - bUrg;
+    }
     const aHot = (!aSold && isProductFeatured(a)) ? 0 : 1;
     const bHot = (!bSold && isProductFeatured(b)) ? 0 : 1;
     return aHot - bHot;
@@ -3667,6 +3738,8 @@ function render() {
       ? '마감된 상품입니다'
       : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`));
     const lockBadge = locked ? `<span class="lock-badge">⏰ ${lockTimeLabel(p)} 이후 주문 가능</span>` : '';
+    const lowPill = (!isCardSoldout && !isPreorder && prodRemain > 0 && prodRemain <= 5) ? `<span class="pill-low">🔥 ${prodRemain}${unitSet.length === 1 ? unitSet[0] : '개'} 남음</span>` : '';
+    const fastPill = (!isCardSoldout && (p.badge || '').includes('월요일 아침 7시 마감')) ? `<span class="pill-fast-deadline">⏰ 월 아침 7시 마감</span>` : '';
 
     const card = document.createElement('div');
     card.id = 'prod-' + p.id;
@@ -3709,7 +3782,7 @@ function render() {
           ${photoBadge}
         </div>
         <div class="product-meta">
-          <div class="quote-bar">${isSearching ? `[${p.date}] ` : ''}${p.badge}${lockBadge}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
+          <div class="quote-bar">${isSearching ? `[${p.date}] ` : ''}${p.badge}${lockBadge}${fastPill}${lowPill}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
           <div class="product-title">${p.title}</div>
           <div class="product-remain">${remainText} <span class="detail-hint">상세·사진 더보기 ›</span></div>
         </div>
