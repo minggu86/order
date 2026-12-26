@@ -629,6 +629,101 @@ body {
   backdrop-filter: blur(6px);
 }
 .scroll-fab:active { transform: scale(0.96); }
+.store-notice {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.store-notice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.copy-acct-btn {
+  border: 1px solid var(--accent);
+  background: #fff8f4;
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.search-bar-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+.search-bar-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 34px 10px 34px;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  outline: none;
+}
+.search-bar-input:focus { border-color: var(--accent); }
+.search-bar-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  pointer-events: none;
+}
+.search-bar-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: #e5e7eb;
+  color: #374151;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  cursor: pointer;
+  display: none;
+}
+.toast-pop {
+  position: fixed;
+  left: 50%;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(10px);
+  background: rgba(17, 24, 39, 0.92);
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  z-index: 220;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  white-space: nowrap;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast-pop.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 .cart-item {
   display: flex;
   align-items: center;
@@ -987,6 +1082,20 @@ body {
   </div>
 
   <div id="order-view">
+    <div class="store-notice">
+      <div class="store-notice-row">
+        <span>📢 <strong>동절기 영업시간</strong> (12/28 월~): <strong>10:00 ~ 20:00</strong> · 일요일 정기휴무</span>
+      </div>
+      <div class="store-notice-row">
+        <span>💳 입금 계좌: <strong>우리은행 1002-431-414535</strong> (김성두)</span>
+        <button type="button" class="copy-acct-btn" onclick="copyBankAcct()">계좌복사</button>
+      </div>
+    </div>
+    <div class="search-bar-wrap">
+      <span class="search-bar-icon">🔍</span>
+      <input type="text" id="prod-search-input" class="search-bar-input" placeholder="상품명으로 검색 (전체 날짜)" oninput="onProdSearch(this.value)">
+      <button type="button" id="prod-search-clear" class="search-bar-clear" onclick="clearProdSearch()">✕</button>
+    </div>
     <div class="hero" style="margin-bottom: 12px;">
       <h1 id="hero-title"></h1>
       <div class="hero-meta" id="hero-meta"></div>
@@ -2388,7 +2497,7 @@ const PRODUCTS = [
     "images/gonggu-1226-croissant-3.jpg",
     "images/gonggu-1226-croissant-4.jpg"
   ],
-  "desc": "📦 12월 30일(수요일) 수령\n⏰ 주문마감 일요일 저녁 9시까지\n※ 도매처 재고 소진 시 조기 마감될 수 있습니다.\n\n🥐 신세계푸드 크로와상 생지 2.25kg\n🔥 우리 집이 베이커리로 변신!\n\n~~11번가 판매가 15,990원~~\n💥 1봉(2.25kg / 약 50개) 12,900원‼️\n한 개당 단돈 약 260원!\n\n🏆 11번가 구매 후기 8,500건 이상! 🏆 누적 구매 18,000건 이상!\n회원님들~ 냉동실에 꼭 쟁여두셨으면 하는 가성비 끝판왕 간식 준비했어요!\n\n✅ 믿고 먹는 신세계푸드 냉동생지\n✅ 2.25kg 푸짐한 대용량 구성\n✅ 개당 약 260원의 압도적인 가성비\n✅ 필요한 만큼 꺼내 간편하게 조리\n\n🍯 밍구네 추천! 겉바속촉 크로와상 / 카페 스타일 크로플 / 생딸기 크로플 / 바삭바삭 크룽지 / 크로와상 샌드위치\n\n💡 드실 만큼만 꺼내 해동·발효 → 오븐·에어프라이어로 제품 표시 조리법에 맞춰 굽기\n❄️ -18℃ 이하 냉동보관 / 해동 후 재냉동 금지\n\n🏪 밍구네 과일가게 (운정본점) · 파주시 한빛로 74 한빛마을 5단지 상가동 1층 117호 · 월~토 10:00~21:00 (일요일 정기휴무) · ☎ 031-944-9448 / 010-5320-7129 · 우리은행 1002-431-414535 (김성두)",
+  "desc": "📦 12월 30일(수요일) 수령\n⏰ 주문마감 일요일 저녁 9시까지\n※ 도매처 재고 소진 시 조기 마감될 수 있습니다.\n\n🥐 신세계푸드 크로와상 생지 2.25kg\n🔥 우리 집이 베이커리로 변신!\n\n~~11번가 판매가 15,990원~~\n💥 1봉(2.25kg / 약 50개) 12,900원‼️\n한 개당 단돈 약 260원!\n\n🏆 11번가 구매 후기 8,500건 이상! 🏆 누적 구매 18,000건 이상!\n회원님들~ 냉동실에 꼭 쟁여두셨으면 하는 가성비 끝판왕 간식 준비했어요!\n\n✅ 믿고 먹는 신세계푸드 냉동생지\n✅ 2.25kg 푸짐한 대용량 구성\n✅ 개당 약 260원의 압도적인 가성비\n✅ 필요한 만큼 꺼내 간편하게 조리\n\n🍯 밍구네 추천! 겉바속촉 크로와상 / 카페 스타일 크로플 / 생딸기 크로플 / 바삭바삭 크룽지 / 크로와상 샌드위치\n\n💡 드실 만큼만 꺼내 해동·발효 → 오븐·에어프라이어로 제품 표시 조리법에 맞춰 굽기\n❄️ -18℃ 이하 냉동보관 / 해동 후 재냉동 금지\n\n🏪 밍구네 과일가게 (운정본점) · 파주시 한빛로 74 한빛마을 5단지 상가동 1층 117호 · 월~토 10:00~20:00 (일요일 정기휴무) · ☎ 031-944-9448 / 010-5320-7129 · 우리은행 1002-431-414535 (김성두)",
   "options": [
     {
       "id": "g1226_2768_1",
@@ -2414,7 +2523,7 @@ const PRODUCTS = [
     "images/gonggu-1226-hankal-4.jpg",
     "images/gonggu-1226-hankal-5.jpg"
   ],
-  "desc": "📦 12월 31일(목요일) 수령\n⏰ 주문마감 일요일 저녁 9시까지\n※ 도매처 재고 소진 시 조기 마감될 수 있습니다.\n\n🌶️ 대구 맛집 한칼칼국수 비법 양념장 2종!\n🔥 집밥을 맛집으로 만들어주는 밥도둑!\n\n🌶️ 한칼 땡초비빔된장 400g\n~~신세계몰 배송비 포함 15,500원~~\n💥 1통 9,900원‼️\n구수한 숙성 재래된장에 다진 청양고추와 양파, 마늘, 표고버섯을 더한 매콤한 강된장 스타일의 비빔된장.\n✔️ 매콤하고 구수한 감칠맛 ✔️ 조리 없이 바로 비벼 먹는 간편함 ✔️ 비빔장·쌈장·찌개 양념까지\n\n🌶️ 한칼 매운맛 만능볶음장 400g\n~~공식몰 배송비 포함 11,000원~~\n💥 1통 7,500원‼️\n한칼칼국수의 매콤한 요리에 쓰는 비법 소스.\n✔️ 달지 않고 칼칼하게 매운 감칠맛 ✔️ 볶음·조림·찜요리에 활용하는 만능 양념장\n\n❤️ 입맛 없을 땐 땡초비빔된장! ❤️ 요리가 귀찮을 땐 만능볶음장!\n\n🛒 밍구네 주문 및 결제 안내 (주문서 링크는 본문 아래·매장 정보 위에 위치)\n🏪 밍구네 과일가게 (운정본점) · 파주시 한빛로 74 한빛마을 5단지 상가동 1층 117호 · 월~토 10:00~21:00(매주 일요일 정기휴무) · ☎ 031-944-9448 / 010-5320-7129 · 우리은행 1002-431-414535 (김성두)",
+  "desc": "📦 12월 31일(목요일) 수령\n⏰ 주문마감 일요일 저녁 9시까지\n※ 도매처 재고 소진 시 조기 마감될 수 있습니다.\n\n🌶️ 대구 맛집 한칼칼국수 비법 양념장 2종!\n🔥 집밥을 맛집으로 만들어주는 밥도둑!\n\n🌶️ 한칼 땡초비빔된장 400g\n~~신세계몰 배송비 포함 15,500원~~\n💥 1통 9,900원‼️\n구수한 숙성 재래된장에 다진 청양고추와 양파, 마늘, 표고버섯을 더한 매콤한 강된장 스타일의 비빔된장.\n✔️ 매콤하고 구수한 감칠맛 ✔️ 조리 없이 바로 비벼 먹는 간편함 ✔️ 비빔장·쌈장·찌개 양념까지\n\n🌶️ 한칼 매운맛 만능볶음장 400g\n~~공식몰 배송비 포함 11,000원~~\n💥 1통 7,500원‼️\n한칼칼국수의 매콤한 요리에 쓰는 비법 소스.\n✔️ 달지 않고 칼칼하게 매운 감칠맛 ✔️ 볶음·조림·찜요리에 활용하는 만능 양념장\n\n❤️ 입맛 없을 땐 땡초비빔된장! ❤️ 요리가 귀찮을 땐 만능볶음장!\n\n🛒 밍구네 주문 및 결제 안내 (주문서 링크는 본문 아래·매장 정보 위에 위치)\n🏪 밍구네 과일가게 (운정본점) · 파주시 한빛로 74 한빛마을 5단지 상가동 1층 117호 · 월~토 10:00~20:00(매주 일요일 정기휴무) · ☎ 031-944-9448 / 010-5320-7129 · 우리은행 1002-431-414535 (김성두)",
   "options": [
     {
       "id": "g1226_2769_1_1",
@@ -2440,7 +2549,7 @@ const PRODUCTS = [
     "images/gonggu-1226-hankal-4.jpg",
     "images/gonggu-1226-hankal-5.jpg"
   ],
-  "desc": "📦 12월 31일(목요일) 수령\n⏰ 주문마감 일요일 저녁 9시까지\n※ 도매처 재고 소진 시 조기 마감될 수 있습니다.\n\n🌶️ 대구 맛집 한칼칼국수 비법 양념장 2종!\n🔥 집밥을 맛집으로 만들어주는 밥도둑!\n\n🌶️ 한칼 땡초비빔된장 400g\n~~신세계몰 배송비 포함 15,500원~~\n💥 1통 9,900원‼️\n구수한 숙성 재래된장에 다진 청양고추와 양파, 마늘, 표고버섯을 더한 매콤한 강된장 스타일의 비빔된장.\n✔️ 매콤하고 구수한 감칠맛 ✔️ 조리 없이 바로 비벼 먹는 간편함 ✔️ 비빔장·쌈장·찌개 양념까지\n\n🌶️ 한칼 매운맛 만능볶음장 400g\n~~공식몰 배송비 포함 11,000원~~\n💥 1통 7,500원‼️\n한칼칼국수의 매콤한 요리에 쓰는 비법 소스.\n✔️ 달지 않고 칼칼하게 매운 감칠맛 ✔️ 볶음·조림·찜요리에 활용하는 만능 양념장\n\n❤️ 입맛 없을 땐 땡초비빔된장! ❤️ 요리가 귀찮을 땐 만능볶음장!\n\n🛒 밍구네 주문 및 결제 안내 (주문서 링크는 본문 아래·매장 정보 위에 위치)\n🏪 밍구네 과일가게 (운정본점) · 파주시 한빛로 74 한빛마을 5단지 상가동 1층 117호 · 월~토 10:00~21:00(매주 일요일 정기휴무) · ☎ 031-944-9448 / 010-5320-7129 · 우리은행 1002-431-414535 (김성두)",
+  "desc": "📦 12월 31일(목요일) 수령\n⏰ 주문마감 일요일 저녁 9시까지\n※ 도매처 재고 소진 시 조기 마감될 수 있습니다.\n\n🌶️ 대구 맛집 한칼칼국수 비법 양념장 2종!\n🔥 집밥을 맛집으로 만들어주는 밥도둑!\n\n🌶️ 한칼 땡초비빔된장 400g\n~~신세계몰 배송비 포함 15,500원~~\n💥 1통 9,900원‼️\n구수한 숙성 재래된장에 다진 청양고추와 양파, 마늘, 표고버섯을 더한 매콤한 강된장 스타일의 비빔된장.\n✔️ 매콤하고 구수한 감칠맛 ✔️ 조리 없이 바로 비벼 먹는 간편함 ✔️ 비빔장·쌈장·찌개 양념까지\n\n🌶️ 한칼 매운맛 만능볶음장 400g\n~~공식몰 배송비 포함 11,000원~~\n💥 1통 7,500원‼️\n한칼칼국수의 매콤한 요리에 쓰는 비법 소스.\n✔️ 달지 않고 칼칼하게 매운 감칠맛 ✔️ 볶음·조림·찜요리에 활용하는 만능 양념장\n\n❤️ 입맛 없을 땐 땡초비빔된장! ❤️ 요리가 귀찮을 땐 만능볶음장!\n\n🛒 밍구네 주문 및 결제 안내 (주문서 링크는 본문 아래·매장 정보 위에 위치)\n🏪 밍구네 과일가게 (운정본점) · 파주시 한빛로 74 한빛마을 5단지 상가동 1층 117호 · 월~토 10:00~20:00(매주 일요일 정기휴무) · ☎ 031-944-9448 / 010-5320-7129 · 우리은행 1002-431-414535 (김성두)",
   "options": [
     {
       "id": "g1226_2769_2_1",
@@ -3274,6 +3383,7 @@ function getActiveEvents() {
 
 let activeDate = (getActiveEvents()[0] && getActiveEvents()[0].id) || '';
 let activeCat = '전체';
+let prodSearchQ = '';
 let currentDetailId = null;
 let stocks = JSON.parse(localStorage.getItem('minggu_stocks_v3') || 'null') || {};
 let cart = {};
@@ -3465,6 +3575,38 @@ function renderCats(dateProducts) {
   });
 }
 
+function showToast(msg) {
+  let el = document.getElementById('toast-pop');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast-pop';
+    el.className = 'toast-pop';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}
+function copyBankAcct() {
+  const txt = '1002-431-414535';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('✓ 우리은행 계좌번호가 복사됐어요!')).catch(() => showToast('우리은행 1002-431-414535 (김성두)'));
+  } else {
+    showToast('우리은행 1002-431-414535 (김성두)');
+  }
+}
+function onProdSearch(v) {
+  prodSearchQ = (v || '').trim();
+  const clr = document.getElementById('prod-search-clear');
+  if (clr) clr.style.display = prodSearchQ ? 'block' : 'none';
+  render();
+}
+function clearProdSearch() {
+  const inp = document.getElementById('prod-search-input');
+  if (inp) inp.value = '';
+  onProdSearch('');
+}
 function render() {
   if (!stocksLoaded) {
     document.getElementById('date-strip').innerHTML = '';
@@ -3473,8 +3615,17 @@ function render() {
     return;
   }
   renderDates();
-  const dateProducts = getVisibleProductsForDate(activeDate);
-  renderCats(dateProducts);
+  const isSearching = prodSearchQ.length > 0;
+  const heroEl = document.querySelector('.hero');
+  if (heroEl) heroEl.style.display = isSearching ? 'none' : '';
+  const dateProducts = isSearching
+    ? getActiveEvents().flatMap(ev => getVisibleProductsForDate(ev.id)).filter(p => (p.title || '').toLowerCase().includes(prodSearchQ.toLowerCase()))
+    : getVisibleProductsForDate(activeDate);
+  if (isSearching) {
+    document.getElementById('cat-strip').innerHTML = `<div style="font-size:13px; font-weight:800; color:var(--accent); padding:4px 2px;">🔍 "${escapeHtml(prodSearchQ)}" 전체 날짜 검색 결과 (${dateProducts.length}건)</div>`;
+  } else {
+    renderCats(dateProducts);
+  }
 
   const list = document.getElementById('product-list');
   list.innerHTML = '';
@@ -3488,7 +3639,7 @@ function render() {
     if (q > 0) selUnits.add(getOptUnit(o));
   }));
 
-  const visible = (activeCat === '전체' ? dateProducts : dateProducts.filter(p => p.category === activeCat)).slice().sort((a, b) => {
+  const visible = ((isSearching || activeCat === '전체') ? dateProducts : dateProducts.filter(p => p.category === activeCat)).slice().sort((a, b) => {
     const aSold = isProductSoldout(a) ? 1 : 0;
     const bSold = isProductSoldout(b) ? 1 : 0;
     if (aSold !== bSold) return aSold - bSold;
@@ -3558,7 +3709,7 @@ function render() {
           ${photoBadge}
         </div>
         <div class="product-meta">
-          <div class="quote-bar">${p.badge}${lockBadge}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
+          <div class="quote-bar">${isSearching ? `[${p.date}] ` : ''}${p.badge}${lockBadge}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
           <div class="product-title">${p.title}</div>
           <div class="product-remain">${remainText} <span class="detail-hint">상세·사진 더보기 ›</span></div>
         </div>
@@ -3655,6 +3806,7 @@ function chg(id, delta) {
   const avail = stocks[id] ?? 0;
   const next = cur + delta;
   if (next < 0 || next > avail) return;
+  if (delta > 0) showToast(`✓ ${found.p.title} 담김`);
   cart[id] = next;
   render();
 }
