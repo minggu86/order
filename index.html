@@ -3389,22 +3389,10 @@ function openLookupFromDone() {
 }
 
 let chickenFlavorOpen = false;
-let chickenFlavorMode = 'mix';
 let chickenCustom = { orig: 1, pepper: 1, bbq: 1 };
-const CHICKEN_PRESETS = [
-  { id: 'mix', label: '3종 골고루 (오리지널1 + 블랙페퍼1 + 바베큐1)' },
-  { id: 'orig', label: '오리지널만 3봉' },
-  { id: 'pepper', label: '블랙페퍼만 3봉' },
-  { id: 'bbq', label: '바베큐맛만 3봉' },
-  { id: 'custom', label: '직접 봉수 고르기 (오리지널/블랙페퍼/바베큐)' }
-];
 
 function getChickenFlavorSummary(sets) {
   const need = Math.max(1, Number(sets || 1)) * 3;
-  if (chickenFlavorMode === 'mix') return sets > 1 ? `3종 골고루 × ${sets}세트` : '오리지널1 + 블랙페퍼1 + 바베큐1';
-  if (chickenFlavorMode === 'orig') return `오리지널 ${need}봉`;
-  if (chickenFlavorMode === 'pepper') return `블랙페퍼 ${need}봉`;
-  if (chickenFlavorMode === 'bbq') return `바베큐맛 ${need}봉`;
   const sum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
   if (sum !== need) return '';
   const parts = [];
@@ -3419,19 +3407,6 @@ function toggleChickenFlavorMenu() {
   render();
 }
 
-function selectChickenPreset(id) {
-  chickenFlavorMode = id;
-  if (id !== 'custom') chickenFlavorOpen = false;
-  else {
-    const sets = Math.max(1, cart['g1226_2780_1'] || 1);
-    const curSum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
-    if (curSum !== sets * 3) {
-      chickenCustom = { orig: sets, pepper: sets, bbq: sets };
-    }
-  }
-  render();
-}
-
 function chgChickenFlavor(key, delta) {
   chickenCustom[key] = Math.max(0, (chickenCustom[key] || 0) + delta);
   render();
@@ -3441,27 +3416,16 @@ function renderChickenFlavorBox() {
   const sets = Math.max(1, cart['g1226_2780_1'] || 1);
   const need = sets * 3;
   const curSum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
-  const presetObj = CHICKEN_PRESETS.find(x => x.id === chickenFlavorMode) || CHICKEN_PRESETS[0];
-  const triggerText = chickenFlavorMode === 'custom'
-    ? (curSum === need ? `직접 선택: ${getChickenFlavorSummary(sets)}` : `직접 고르기 (${curSum}/${need}봉 선택됨)`)
-    : presetObj.label;
+  const summary = getChickenFlavorSummary(sets);
+  const triggerText = summary ? `맛 선택: ${summary}` : `맛 선택 (${curSum}/${need}봉 선택됨)`;
 
   return `
     <div class="flavor-box">
-      <div class="flavor-label">옵션 선택 (필수) <span class="req">*</span></div>
-      <button type="button" class="flavor-trigger" onclick="toggleChickenFlavorMenu()">
+      <button type="button" class="flavor-trigger" style="padding:10px 12px;" onclick="toggleChickenFlavorMenu()">
         <span>${escapeHtml(triggerText)}</span>
         <span>${chickenFlavorOpen ? '▲' : '▼'}</span>
       </button>
-      <div class="flavor-menu ${chickenFlavorOpen ? 'open' : ''}">
-        ${CHICKEN_PRESETS.map(pr => `
-          <button type="button" class="flavor-opt ${chickenFlavorMode === pr.id ? 'active' : ''}" onclick="selectChickenPreset('${pr.id}')">
-            <span>${escapeHtml(pr.label)}</span>
-            <span>${chickenFlavorMode === pr.id ? '✓' : ''}</span>
-          </button>
-        `).join('')}
-      </div>
-      <div class="flavor-custom ${chickenFlavorMode === 'custom' ? 'open' : ''}">
+      <div class="flavor-custom ${chickenFlavorOpen ? 'open' : ''}">
         <div style="font-size:12px; color:${curSum === need ? 'var(--green)' : 'var(--accent)'}; font-weight:700;">
           총 ${need}봉 맞춰 주세요 (현재 ${curSum}봉 / ${need}봉)
         </div>
