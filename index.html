@@ -3207,8 +3207,8 @@ function render() {
       const avail = stocks[o.id] ?? o.stock;
       const rem = Math.max(0, avail - q);
       const isOptSoldout = avail === 0;
-      const unit = getOptUnit(o);
-      const stepOff = locked || isOptSoldout;
+      const unit = o.id === 'g1226_2780_1' ? '세트' : getOptUnit(o);
+      const stepOff = locked || isOptSoldout || o.id === 'g1226_2780_1';
       return `
         <div class="opt-row ${q > 0 ? 'selected' : ''} ${isOptSoldout ? 'is-soldout' : ''} ${locked ? 'is-locked' : ''}">
           <div class="opt-info">
@@ -3392,9 +3392,8 @@ let chickenFlavorOpen = false;
 let chickenCustom = { orig: 0, pepper: 0, bbq: 0 };
 
 function getChickenFlavorSummary(sets) {
-  const need = Math.max(1, Number(sets || 1)) * 3;
   const sum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
-  if (sum !== need) return '';
+  if (sum === 0 || sum % 3 !== 0) return '';
   const parts = [];
   if (chickenCustom.orig > 0) parts.push(`오리지널 ${chickenCustom.orig}`);
   if (chickenCustom.pepper > 0) parts.push(`블랙페퍼 ${chickenCustom.pepper}`);
@@ -3409,15 +3408,22 @@ function toggleChickenFlavorMenu() {
 
 function chgChickenFlavor(key, delta) {
   chickenCustom[key] = Math.max(0, (chickenCustom[key] || 0) + delta);
+  const sum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
+  cart['g1226_2780_1'] = Math.floor(sum / 3);
   render();
 }
 
 function renderChickenFlavorBox() {
-  const sets = Math.max(1, cart['g1226_2780_1'] || 1);
-  const need = sets * 3;
   const curSum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
+  const sets = Math.floor(curSum / 3);
+  const rem = curSum % 3;
   const summary = getChickenFlavorSummary(sets);
-  const triggerText = summary ? `맛 선택: ${summary}` : (curSum > 0 ? `맛 선택 (${curSum}/${need}봉 선택됨)` : '맛 선택');
+  const triggerText = summary ? `맛 선택: ${summary}` : (curSum > 0 ? `맛 선택 (${curSum}봉 선택 · ${3 - rem}봉 더 골라주세요)` : '맛 선택');
+  const guideText = curSum === 0
+    ? '3봉 단위로 원하는 맛을 골라주세요 (3봉 = 1세트 6,900원)'
+    : (rem === 0
+      ? `✅ ${sets}세트 (${curSum}봉) 선택 완료! (${(sets * 6900).toLocaleString()}원)`
+      : `현재 ${curSum}봉 선택됨 · ${3 - rem}봉 더 고르면 ${sets + 1}세트가 돼요`);
 
   return `
     <div class="flavor-box">
@@ -3426,8 +3432,8 @@ function renderChickenFlavorBox() {
         <span>${chickenFlavorOpen ? '▲' : '▼'}</span>
       </button>
       <div class="flavor-custom ${chickenFlavorOpen ? 'open' : ''}">
-        <div style="font-size:12px; color:${curSum === need ? 'var(--green)' : 'var(--accent)'}; font-weight:700;">
-          총 ${need}봉 맞춰 주세요 (현재 ${curSum}봉 / ${need}봉)
+        <div style="font-size:12px; color:${rem === 0 && curSum > 0 ? 'var(--green)' : 'var(--accent)'}; font-weight:700;">
+          ${guideText}
         </div>
         <div class="flavor-custom-row">
           <span>오리지널 (100g)</span>
@@ -3466,6 +3472,12 @@ function submitOrder() {
   const err = document.getElementById('error-msg');
   if (!name) { err.textContent = '주문자 이름(밴드 닉네임)을 입력해 주세요.'; err.style.display = 'block'; return; }
   if (!/^\d{4}$/.test(phone)) { err.textContent = '연락처 뒷자리 4자리 숫자를 입력해 주세요.'; err.style.display = 'block'; return; }
+  const chickenSum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
+  if (chickenSum > 0 && chickenSum % 3 !== 0) {
+    err.textContent = `하림 닭가슴살은 3봉 단위로 맞춰 주세요! (현재 ${chickenSum}봉 선택됨)`;
+    err.style.display = 'block';
+    return;
+  }
   const chickenQty = cart['g1226_2780_1'] || 0;
   if (chickenQty > 0) {
     const flText = getChickenFlavorSummary(chickenQty);
