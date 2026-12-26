@@ -3576,12 +3576,46 @@ function loadStocks() {
           if (hiddenMap[id] && cart[id]) delete cart[id];
         });
         applyStocks(data.stocks);
+        applyUrlTarget();
       }
     })
     .catch(() => {
       stocksLoaded = true;
       render();
+      applyUrlTarget();
     });
+}
+
+let __urlTargetApplied = false;
+function applyUrlTarget() {
+  if (__urlTargetApplied) return;
+  __urlTargetApplied = true;
+  const params = new URLSearchParams(window.location.search);
+  const qItem = (params.get('item') || '').trim();
+  const qDate = (params.get('date') || '').trim();
+  let targetProd = qItem ? PRODUCTS.find(p => p.id === qItem) : null;
+  if (targetProd) {
+    activeDate = targetProd.date;
+    activeCat = '전체';
+    render();
+    setTimeout(() => {
+      const el = document.getElementById('prod-' + targetProd.id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.style.boxShadow = '0 0 0 3px var(--accent)';
+        setTimeout(() => { el.style.boxShadow = ''; }, 2400);
+      }
+    }, 120);
+    return;
+  }
+  if (qDate) {
+    const ev = getActiveEvents().find(e => e.id === qDate || e.id.startsWith(qDate) || e.ymd === qDate);
+    if (ev) {
+      activeDate = ev.id;
+      activeCat = '전체';
+      render();
+    }
+  }
 }
 
 function showSoldOutModal(items) {
