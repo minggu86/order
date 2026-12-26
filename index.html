@@ -3170,7 +3170,14 @@ function render() {
     if (q > 0) selUnits.add(getOptUnit(o));
   }));
 
-  const visible = activeCat === '전체' ? dateProducts : dateProducts.filter(p => p.category === activeCat);
+  const visible = (activeCat === '전체' ? dateProducts : dateProducts.filter(p => p.category === activeCat)).slice().sort((a, b) => {
+    const aSold = isProductSoldout(a) ? 1 : 0;
+    const bSold = isProductSoldout(b) ? 1 : 0;
+    if (aSold !== bSold) return aSold - bSold;
+    const aHot = (!aSold && isProductFeatured(a)) ? 0 : 1;
+    const bHot = (!bSold && isProductFeatured(b)) ? 0 : 1;
+    return aHot - bHot;
+  });
   visible.forEach(p => {
     const visibleOpts = getVisibleOptions(p);
     const locked = isOpenLocked(p);
