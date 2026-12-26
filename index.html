@@ -3435,18 +3435,28 @@ function scrollUpStep() {
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+function scrollToBottom() {
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+}
 (function initScrollFabs() {
   const wrap = document.createElement('div');
   wrap.id = 'scroll-fab-wrap';
-  wrap.className = 'scroll-fab-wrap';
+  wrap.className = 'scroll-fab-wrap show';
   wrap.innerHTML = `
-    <button type="button" class="scroll-fab" onclick="scrollUpStep()">▲ 위로</button>
-    <button type="button" class="scroll-fab" onclick="scrollToTop()">⤒ 맨위로</button>
+    <button type="button" class="scroll-fab" id="fab-top" onclick="scrollToTop()" style="display:none;">⤒ 맨위로</button>
+    <button type="button" class="scroll-fab" id="fab-up" onclick="scrollUpStep()" style="display:none;">▲ 위로</button>
+    <button type="button" class="scroll-fab" id="fab-bot" onclick="scrollToBottom()">⤓ 맨아래</button>
   `;
   document.body.appendChild(wrap);
-  window.addEventListener('scroll', () => {
-    wrap.classList.toggle('show', window.scrollY > 220);
-  }, { passive: true });
+  const updateFabs = () => {
+    const y = window.scrollY;
+    const maxY = document.documentElement.scrollHeight - window.innerHeight;
+    document.getElementById('fab-top').style.display = y > 200 ? 'block' : 'none';
+    document.getElementById('fab-up').style.display = y > 200 ? 'block' : 'none';
+    document.getElementById('fab-bot').style.display = (maxY - y) > 200 ? 'block' : 'none';
+  };
+  window.addEventListener('scroll', updateFabs, { passive: true });
+  setTimeout(updateFabs, 300);
 })();
 
 let chickenFlavorOpen = false;
