@@ -523,6 +523,75 @@ body {
   color: var(--accent);
   font-weight: 800;
 }
+.flavor-box {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.flavor-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  padding: 8px 12px 4px;
+}
+.flavor-label .req { color: var(--red); }
+.flavor-trigger {
+  width: 100%;
+  border: 0;
+  background: #fff;
+  padding: 8px 12px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.flavor-menu {
+  border-top: 1px solid var(--line);
+  background: #fafafa;
+  display: none;
+  flex-direction: column;
+}
+.flavor-menu.open { display: flex; }
+.flavor-opt {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.flavor-opt:last-child { border-bottom: 0; }
+.flavor-opt.active { background: #fff4ed; color: var(--accent); font-weight: 800; }
+.flavor-custom {
+  padding: 10px 12px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.flavor-custom.open { display: flex; }
+.flavor-custom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
 .cart-item {
   display: flex;
   align-items: center;
@@ -2192,7 +2261,7 @@ const PRODUCTS = [
   "badge": "📦 월요일 수령 · 20팩 한정 수량 / 🥓 의성마늘 한입 슬라이스햄 60g",
   "preorder": false,
   "img": "images/gonggu-1226-ham-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-ham-1.jpg",
     "images/gonggu-1226-ham-2.jpg",
     "images/gonggu-1226-ham-3.jpg",
@@ -2227,7 +2296,7 @@ const PRODUCTS = [
   "badge": "🔥 최화정이 극찬한 바로 그 식빵! 🇫🇷 프랑스 정통 파스키에 슬라이스 브리오슈",
   "preorder": true,
   "img": "images/gonggu-1226-brioche-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-brioche-1.jpg",
     "images/gonggu-1226-brioche-2.jpg",
     "images/gonggu-1226-brioche-3.jpg",
@@ -2259,7 +2328,7 @@ const PRODUCTS = [
   "badge": "🔥 우리 집이 베이커리로 변신! 🥐 신세계푸드 크로와상 생지 2.25kg",
   "preorder": true,
   "img": "images/gonggu-1226-croissant-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-croissant-1.jpg",
     "images/gonggu-1226-croissant-2.jpg",
     "images/gonggu-1226-croissant-3.jpg",
@@ -2283,7 +2352,7 @@ const PRODUCTS = [
   "badge": "🌶️ 대구 맛집 한칼칼국수 비법 양념장 2종! 🔥 집밥을 맛집으로 만들어주는 밥도둑!",
   "preorder": true,
   "img": "images/gonggu-1226-hankal-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-hankal-1.jpg",
     "images/gonggu-1226-hankal-2.jpg",
     "images/gonggu-1226-hankal-3.jpg",
@@ -2308,7 +2377,7 @@ const PRODUCTS = [
   "badge": "🌶️ 대구 맛집 한칼칼국수 비법 양념장 2종! 🔥 집밥을 맛집으로 만들어주는 밥도둑!",
   "preorder": true,
   "img": "images/gonggu-1226-hankal-3.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-hankal-1.jpg",
     "images/gonggu-1226-hankal-2.jpg",
     "images/gonggu-1226-hankal-3.jpg",
@@ -2333,7 +2402,7 @@ const PRODUCTS = [
   "badge": "🚨 역대급 할인! 우리 집 한강라면 OPEN! 🚨 🍜 디라이프 누들봇 자동 라면조리기",
   "preorder": true,
   "img": "images/gonggu-1226-noodlebot-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-noodlebot-1.jpg",
     "images/gonggu-1226-noodlebot-2.jpg",
     "images/gonggu-1226-noodlebot-3.jpg",
@@ -2374,7 +2443,7 @@ const PRODUCTS = [
   "badge": "🔥 무거운 장바구니는 이제 그만! 🛒 디라이프 캐리고 60L 접이식 롤링백",
   "preorder": true,
   "img": "images/gonggu-1226-rollingbag-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-rollingbag-1.jpg",
     "images/gonggu-1226-rollingbag-2.jpg",
     "images/gonggu-1226-rollingbag-3.jpg",
@@ -2411,7 +2480,7 @@ const PRODUCTS = [
   "badge": "🎉 연말 홈파티! 레스토랑 부럽지 않은 특별한 메뉴! 🦐🧀 치즈 블랙타이거 왕새우",
   "preorder": true,
   "img": "images/gonggu-1226-cheese-shrimp-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-cheese-shrimp-1.jpg",
     "images/gonggu-1226-cheese-shrimp-2.jpg",
     "images/gonggu-1226-cheese-shrimp-3.jpg",
@@ -2444,7 +2513,7 @@ const PRODUCTS = [
   "badge": "🔥 사이즈부터 남다른 두툼한 갑오징어! 🦑 선진수산 손질 통갑오징어",
   "preorder": true,
   "img": "images/gonggu-1226-cuttlefish-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-cuttlefish-1.jpg",
     "images/gonggu-1226-cuttlefish-2.jpg",
     "images/gonggu-1226-cuttlefish-3.jpg",
@@ -2487,7 +2556,7 @@ const PRODUCTS = [
   "badge": "🔥 대구 10味! 대구 현지 맛집을 밍구네에서! 🌶️ 착한반고개무침회 알찬 3종 세트",
   "preorder": true,
   "img": "images/gonggu-1226-muchimhoe-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-muchimhoe-1.jpg",
     "images/gonggu-1226-muchimhoe-2.jpg",
     "images/gonggu-1226-muchimhoe-3.jpg",
@@ -2535,7 +2604,7 @@ const PRODUCTS = [
   "badge": "🔥 벌써 5차 앵콜 공동구매! 🔥 🌴 제주 용암해수 프리미엄 김치 2종",
   "preorder": true,
   "img": "images/gonggu-1226-kimchi-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-kimchi-1.jpg",
     "images/gonggu-1226-kimchi-2.jpg",
     "images/gonggu-1226-kimchi-3.jpg",
@@ -2571,7 +2640,7 @@ const PRODUCTS = [
   "badge": "🔥 벌써 5차 앵콜 공동구매! 🔥 🌴 제주 용암해수 프리미엄 김치 2종",
   "preorder": true,
   "img": "images/gonggu-1226-kimchi-9.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-kimchi-1.jpg",
     "images/gonggu-1226-kimchi-2.jpg",
     "images/gonggu-1226-kimchi-3.jpg",
@@ -2607,7 +2676,7 @@ const PRODUCTS = [
   "badge": "🚨 80g보다 저렴한 200g 볶음참깨‼️ 🔥 용량은 2.5배! 가격은 더 저렴하게!",
   "preorder": true,
   "img": "images/gonggu-1226-sesame-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-sesame-1.jpg",
     "images/gonggu-1226-sesame-2.jpg",
     "images/gonggu-1226-sesame-3.jpg",
@@ -2636,7 +2705,7 @@ const PRODUCTS = [
   "badge": "🔥 좋은 기름은 향부터 다릅니다! ❤️ The맑음 프리미엄 저온압착 참기름·들기름",
   "preorder": true,
   "img": "images/gonggu-1226-oil-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-oil-1.jpg",
     "images/gonggu-1226-oil-2.jpg",
     "images/gonggu-1226-oil-3.jpg",
@@ -2672,7 +2741,7 @@ const PRODUCTS = [
   "badge": "🔥 좋은 기름은 향부터 다릅니다! ❤️ The맑음 프리미엄 저온압착 참기름·들기름",
   "preorder": true,
   "img": "images/gonggu-1226-oil-5.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-oil-1.jpg",
     "images/gonggu-1226-oil-2.jpg",
     "images/gonggu-1226-oil-3.jpg",
@@ -2708,7 +2777,7 @@ const PRODUCTS = [
   "badge": "🔥 밀가루는 빼고! 어육은 듬뿍! 🏆 40년 전통 부산 장돌이 수제 종합어묵",
   "preorder": true,
   "img": "images/gonggu-1226-eomuk-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-eomuk-1.jpg",
     "images/gonggu-1226-eomuk-2.jpg",
     "images/gonggu-1226-eomuk-3.jpg",
@@ -2750,7 +2819,7 @@ const PRODUCTS = [
   "badge": "🚨 2027년 새해 식단관리 미리 준비하세요! 🔥 믿고 먹는 하림 닭가슴살 3종 🔥",
   "preorder": true,
   "img": "images/gonggu-1226-chicken-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-chicken-1.jpg",
     "images/gonggu-1226-chicken-2.jpg",
     "images/gonggu-1226-chicken-3.jpg",
@@ -2777,7 +2846,7 @@ const PRODUCTS = [
   "badge": "🐟 연말 홈파티를 더욱 특별하게! 🇳🇴 프리미엄 노르웨이 생연어 필렛",
   "preorder": true,
   "img": "images/gonggu-1226-salmon-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-salmon-1.jpg",
     "images/gonggu-1226-salmon-2.jpg",
     "images/gonggu-1226-salmon-3.jpg",
@@ -2812,7 +2881,7 @@ const PRODUCTS = [
   "badge": "🐟 올해 마지막 홈파티를 더욱 특별하게! 🇰🇷 프리미엄 국내산 대광어 슬라이스",
   "preorder": true,
   "img": "images/gonggu-1226-flounder-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-flounder-1.jpg",
     "images/gonggu-1226-flounder-2.jpg",
     "images/gonggu-1226-flounder-3.jpg",
@@ -2847,7 +2916,7 @@ const PRODUCTS = [
   "badge": "🥗 국내산 채소 5종을 한 봉에! 💚 팜에이트 가벼운 채소샐러드",
   "preorder": true,
   "img": "images/gonggu-1226-salad-1.jpg",
-  "imgs": [
+  "gallery": [
     "images/gonggu-1226-salad-1.jpg",
     "images/gonggu-1226-salad-2.jpg",
     "images/gonggu-1226-salad-3.jpg",
@@ -3167,6 +3236,7 @@ function render() {
         </div>
       </div>
       <div class="opt-list">${optsHtml}</div>
+      ${p.id === 'g1226_2780' ? renderChickenFlavorBox() : ''}
     `;
     list.appendChild(card);
   });
@@ -3311,14 +3381,130 @@ function openLookupFromDone() {
   if (n && p) runLookup();
 }
 
+let chickenFlavorOpen = false;
+let chickenFlavorMode = 'mix';
+let chickenCustom = { orig: 1, pepper: 1, bbq: 1 };
+const CHICKEN_PRESETS = [
+  { id: 'mix', label: '3종 골고루 (오리지널1 + 블랙페퍼1 + 바베큐1)' },
+  { id: 'orig', label: '오리지널만 3봉' },
+  { id: 'pepper', label: '블랙페퍼만 3봉' },
+  { id: 'bbq', label: '바베큐맛만 3봉' },
+  { id: 'custom', label: '직접 봉수 고르기 (오리지널/블랙페퍼/바베큐)' }
+];
+
+function getChickenFlavorSummary(sets) {
+  const need = Math.max(1, Number(sets || 1)) * 3;
+  if (chickenFlavorMode === 'mix') return sets > 1 ? `3종 골고루 × ${sets}세트` : '오리지널1 + 블랙페퍼1 + 바베큐1';
+  if (chickenFlavorMode === 'orig') return `오리지널 ${need}봉`;
+  if (chickenFlavorMode === 'pepper') return `블랙페퍼 ${need}봉`;
+  if (chickenFlavorMode === 'bbq') return `바베큐맛 ${need}봉`;
+  const sum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
+  if (sum !== need) return '';
+  const parts = [];
+  if (chickenCustom.orig > 0) parts.push(`오리지널 ${chickenCustom.orig}`);
+  if (chickenCustom.pepper > 0) parts.push(`블랙페퍼 ${chickenCustom.pepper}`);
+  if (chickenCustom.bbq > 0) parts.push(`바베큐 ${chickenCustom.bbq}`);
+  return parts.join(' + ');
+}
+
+function toggleChickenFlavorMenu() {
+  chickenFlavorOpen = !chickenFlavorOpen;
+  render();
+}
+
+function selectChickenPreset(id) {
+  chickenFlavorMode = id;
+  if (id !== 'custom') chickenFlavorOpen = false;
+  else {
+    const sets = Math.max(1, cart['g1226_2780_1'] || 1);
+    const curSum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
+    if (curSum !== sets * 3) {
+      chickenCustom = { orig: sets, pepper: sets, bbq: sets };
+    }
+  }
+  render();
+}
+
+function chgChickenFlavor(key, delta) {
+  chickenCustom[key] = Math.max(0, (chickenCustom[key] || 0) + delta);
+  render();
+}
+
+function renderChickenFlavorBox() {
+  const sets = Math.max(1, cart['g1226_2780_1'] || 1);
+  const need = sets * 3;
+  const curSum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
+  const presetObj = CHICKEN_PRESETS.find(x => x.id === chickenFlavorMode) || CHICKEN_PRESETS[0];
+  const triggerText = chickenFlavorMode === 'custom'
+    ? (curSum === need ? `직접 선택: ${getChickenFlavorSummary(sets)}` : `직접 고르기 (${curSum}/${need}봉 선택됨)`)
+    : presetObj.label;
+
+  return `
+    <div class="flavor-box">
+      <div class="flavor-label">옵션 선택 (필수) <span class="req">*</span></div>
+      <button type="button" class="flavor-trigger" onclick="toggleChickenFlavorMenu()">
+        <span>${escapeHtml(triggerText)}</span>
+        <span>${chickenFlavorOpen ? '▲' : '▼'}</span>
+      </button>
+      <div class="flavor-menu ${chickenFlavorOpen ? 'open' : ''}">
+        ${CHICKEN_PRESETS.map(pr => `
+          <button type="button" class="flavor-opt ${chickenFlavorMode === pr.id ? 'active' : ''}" onclick="selectChickenPreset('${pr.id}')">
+            <span>${escapeHtml(pr.label)}</span>
+            <span>${chickenFlavorMode === pr.id ? '✓' : ''}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="flavor-custom ${chickenFlavorMode === 'custom' ? 'open' : ''}">
+        <div style="font-size:12px; color:${curSum === need ? 'var(--green)' : 'var(--accent)'}; font-weight:700;">
+          총 ${need}봉 맞춰 주세요 (현재 ${curSum}봉 / ${need}봉)
+        </div>
+        <div class="flavor-custom-row">
+          <span>오리지널 (100g)</span>
+          <div class="stepper">
+            <button type="button" onclick="chgChickenFlavor('orig',-1)">−</button>
+            <div class="qty">${chickenCustom.orig}봉</div>
+            <button type="button" onclick="chgChickenFlavor('orig',1)">+</button>
+          </div>
+        </div>
+        <div class="flavor-custom-row">
+          <span>블랙페퍼 (100g)</span>
+          <div class="stepper">
+            <button type="button" onclick="chgChickenFlavor('pepper',-1)">−</button>
+            <div class="qty">${chickenCustom.pepper}봉</div>
+            <button type="button" onclick="chgChickenFlavor('pepper',1)">+</button>
+          </div>
+        </div>
+        <div class="flavor-custom-row">
+          <span>바베큐맛 (100g)</span>
+          <div class="stepper">
+            <button type="button" onclick="chgChickenFlavor('bbq',-1)">−</button>
+            <div class="qty">${chickenCustom.bbq}봉</div>
+            <button type="button" onclick="chgChickenFlavor('bbq',1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function submitOrder() {
   if (submitting) return;
   const name = document.getElementById('buyer-name').value.trim();
   const phone = document.getElementById('buyer-phone').value.trim();
-  const note = document.getElementById('buyer-note').value.trim();
+  let note = document.getElementById('buyer-note').value.trim();
   const err = document.getElementById('error-msg');
   if (!name) { err.textContent = '주문자 이름(밴드 닉네임)을 입력해 주세요.'; err.style.display = 'block'; return; }
   if (!/^\d{4}$/.test(phone)) { err.textContent = '연락처 뒷자리 4자리 숫자를 입력해 주세요.'; err.style.display = 'block'; return; }
+  const chickenQty = cart['g1226_2780_1'] || 0;
+  if (chickenQty > 0) {
+    const flText = getChickenFlavorSummary(chickenQty);
+    if (!flText) {
+      err.textContent = `하림 닭가슴살 ${chickenQty}세트(총 ${chickenQty * 3}봉)의 맛을 선택해 주세요.`;
+      err.style.display = 'block';
+      return;
+    }
+    note = note ? `[닭가슴살: ${flText}] ${note}` : `[닭가슴살: ${flText}]`;
+  }
   err.style.display = 'none';
 
   const items = [];
