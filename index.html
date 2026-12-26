@@ -470,8 +470,67 @@ body {
   justify-content: space-between;
   gap: 12px;
 }
+.total-box { min-width: 0; flex: 1; }
 .total-box .total-label { font-size: 12px; color: var(--sub); }
 .total-box .total-amount { font-size: 20px; font-weight: 800; color: var(--text); }
+.bottom-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.cart-btn {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.cart-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cart-badge {
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.cart-list { display: flex; flex-direction: column; gap: 10px; max-height: 52vh; overflow-y: auto; margin-bottom: 14px; }
+.cart-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.cart-item-info { min-width: 0; flex: 1; }
+.cart-item-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.cart-item-sub { font-size: 12px; color: var(--sub); margin-top: 3px; }
+.cart-item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.cart-del-btn {
+  border: 0;
+  background: transparent;
+  color: var(--sub);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.cart-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 800;
+}
 .submit-btn {
   min-height: 48px;
   padding: 0 24px;
@@ -856,13 +915,39 @@ body {
   </div>
 </div>
 
+<div class="modal-backdrop" id="cart-modal" onclick="if(event.target===this) closeCartModal()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title-wrap">
+        <div class="modal-title">🛒 내가 담은 장바구니</div>
+        <div class="modal-sub" id="cart-modal-sub">선택한 품목을 확인하고 수량을 조절할 수 있어요</div>
+      </div>
+      <button class="modal-close" type="button" onclick="closeCartModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding-top:14px;">
+      <div class="cart-list" id="cart-list"></div>
+      <div class="cart-total-row">
+        <span>총 주문 금액</span>
+        <span id="cart-modal-total" style="font-size:18px; color:var(--accent);">0원</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="again-btn" type="button" style="padding:0 14px; flex-shrink:0;" onclick="clearCart()">비우기</button>
+        <button class="submit-btn" type="button" style="flex:1;" onclick="goToCheckoutFromCart()">이대로 주문하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="bottom-bar" id="bottom-bar">
   <div class="bottom-inner">
-    <div class="total-box">
+    <div class="total-box" onclick="openCartModal()" style="cursor:pointer;">
       <div class="total-label" id="total-count">선택한 상품 없음</div>
       <div class="total-amount" id="total-amount">0원</div>
     </div>
-    <button class="submit-btn" id="submit-btn" type="button" disabled onclick="submitOrder()">주문하기</button>
+    <div class="bottom-actions">
+      <button class="cart-btn" id="cart-btn" type="button" disabled onclick="openCartModal()">🛒 장바구니</button>
+      <button class="submit-btn" id="submit-btn" type="button" disabled onclick="submitOrder()">주문하기</button>
+    </div>
   </div>
 </div>
 
@@ -2362,6 +2447,14 @@ function render() {
 
   document.getElementById('total-count').textContent = totalQty > 0 ? (selUnits.size === 1 ? `${totalQty}${[...selUnits][0]} 선택됨` : `${totalQty}개 선택됨`) : '선택한 상품 없음';
   document.getElementById('total-amount').textContent = fmt(totalAmt);
+  const cartBtn = document.getElementById('cart-btn');
+  if (cartBtn) {
+    cartBtn.disabled = totalQty === 0;
+    cartBtn.innerHTML = totalQty > 0 ? `🛒 장바구니 <span class="cart-badge">${totalQty}</span>` : '🛒 장바구니';
+  }
+  if (document.getElementById('cart-modal').classList.contains('open')) {
+    renderCartModal();
+  }
   const submitBtn = document.getElementById('submit-btn');
   submitBtn.disabled = submitting || totalQty === 0;
   submitBtn.textContent = submitting ? '주문 접수 중...' : '주문하기';
@@ -2637,6 +2730,84 @@ function runLookup() {
       btn.textContent = '주문 조회하기';
       box.innerHTML = '<div style="color:var(--red); font-size:13px; text-align:center;">조회 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.</div>';
     });
+}
+
+function renderCartModal() {
+  const listEl = document.getElementById('cart-list');
+  const subEl = document.getElementById('cart-modal-sub');
+  const totEl = document.getElementById('cart-modal-total');
+  const picked = [];
+  let sumAmt = 0;
+  let sumQty = 0;
+  PRODUCTS.forEach(p => {
+    if (isOpenLocked(p)) return;
+    p.options.forEach(o => {
+      const q = cart[o.id] || 0;
+      if (q > 0) {
+        picked.push({ p, o, q });
+        sumAmt += q * o.price;
+        sumQty += q;
+      }
+    });
+  });
+  subEl.textContent = picked.length > 0 ? `${picked.length}종 · 총 ${sumQty}개 담김` : '아직 담은 상품이 없어요';
+  totEl.textContent = fmt(sumAmt);
+  if (picked.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center; padding:24px 0; color:var(--sub); font-size:14px;">장바구니가 비어 있어요.</div>';
+    return;
+  }
+  listEl.innerHTML = picked.map(({ p, o, q }) => {
+    const unit = getOptUnit(o);
+    const avail = stocks[o.id] ?? o.stock;
+    return `
+      <div class="cart-item">
+        <div class="cart-item-info">
+          <div class="cart-item-title">${escapeHtml(p.title)}</div>
+          <div class="cart-item-sub">${escapeHtml(o.label)} · 개당 ${fmt(o.price)}</div>
+        </div>
+        <div class="cart-item-right">
+          <div class="stepper">
+            <button type="button" onclick="chg('${o.id}',-1)">−</button>
+            <div class="qty">${q}${unit}</div>
+            <button type="button" ${q >= avail ? 'disabled' : ''} onclick="chg('${o.id}',1)">+</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <strong style="font-size:13px;">${fmt(q * o.price)}</strong>
+            <button type="button" class="cart-del-btn" onclick="removeFromCart('${o.id}')">삭제</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openCartModal() {
+  renderCartModal();
+  document.getElementById('cart-modal').classList.add('open');
+}
+
+function closeCartModal() {
+  document.getElementById('cart-modal').classList.remove('open');
+}
+
+function removeFromCart(id) {
+  cart[id] = 0;
+  render();
+}
+
+function clearCart() {
+  Object.keys(cart).forEach(k => { cart[k] = 0; });
+  render();
+  closeCartModal();
+}
+
+function goToCheckoutFromCart() {
+  closeCartModal();
+  const nameInput = document.getElementById('buyer-name');
+  if (nameInput) {
+    nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => nameInput.focus(), 300);
+  }
 }
 
 function backToOrder() {
