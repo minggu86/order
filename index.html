@@ -6,6 +6,7 @@
 <title>밍구네 과일가게 주문서</title>
 <style>
 :root {
+  color-scheme: light;
   --bg: #F5F6F8;
   --card: #FFFFFF;
   --line: #E2E5EB;
@@ -13,8 +14,24 @@
   --text: #181A1F;
   --sub: #4B525E;
   --muted: #5E6573;
+  --ink: #181A1F;
+  --quiet: #4B525E;
   --accent: #1D4ED8;
+  --on-accent: #FFFFFF;
   --accent-soft: #EFF6FF;
+  --accent-warm: #FFF8F4;
+  --warm-card: #FFFDFB;
+  --menu-bg: #FAFAFA;
+  --fab-bg: rgba(255, 255, 255, 0.94);
+  --hairline: rgba(0, 0, 0, 0.04);
+  --clear-bg: #E5E7EB;
+  --clear-fg: #374151;
+  --pill-low-bg: #FFF1E6;
+  --pill-low-fg: #C2410C;
+  --pill-low-line: #FFD8A8;
+  --pill-deadline-bg: #FFF0F0;
+  --pill-deadline-fg: #C92A2A;
+  --pill-deadline-line: #FFC9C9;
   --red: #C81E1E;
   --green: #047857;
   --lock-bg: #FEF3C7;
@@ -22,6 +39,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --bg: #14171D;
     --card: #1D2129;
     --line: #2E3440;
@@ -29,8 +47,24 @@
     --text: #EAECEF;
     --sub: #B8C0CC;
     --muted: #9BA3B0;
+    --ink: #EAECEF;
+    --quiet: #9BA3B0;
     --accent: #7CB3FF;
+    --on-accent: #0B1220;
     --accent-soft: rgba(124, 179, 255, 0.16);
+    --accent-warm: rgba(124, 179, 255, 0.16);
+    --warm-card: #1D2129;
+    --menu-bg: #262B35;
+    --fab-bg: rgba(38, 43, 53, 0.94);
+    --hairline: rgba(255, 255, 255, 0.07);
+    --clear-bg: #2E3440;
+    --clear-fg: #C9D1DC;
+    --pill-low-bg: rgba(251, 146, 60, 0.18);
+    --pill-low-fg: #FDBA74;
+    --pill-low-line: rgba(251, 146, 60, 0.45);
+    --pill-deadline-bg: rgba(248, 113, 113, 0.18);
+    --pill-deadline-fg: #FCA5A5;
+    --pill-deadline-line: rgba(248, 113, 113, 0.45);
     --red: #FDA4AF;
     --green: #4ADE80;
     --lock-bg: rgba(251, 191, 36, 0.18);
@@ -493,7 +527,7 @@ body {
 .cart-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .cart-badge {
   background: var(--accent);
-  color: #FFFFFF;
+  color: var(--on-accent);
   font-size: 11px;
   font-weight: 800;
   padding: 2px 6px;
@@ -504,7 +538,7 @@ body {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 10px;
-  background: #fffdfb;
+  background: var(--warm-card);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -527,7 +561,7 @@ body {
   margin-top: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   overflow: hidden;
 }
 .flavor-label {
@@ -540,7 +574,7 @@ body {
 .flavor-trigger {
   width: 100%;
   border: 0;
-  background: #fff;
+  background: var(--card);
   padding: 8px 12px 10px;
   display: flex;
   align-items: center;
@@ -554,7 +588,7 @@ body {
 }
 .flavor-menu {
   border-top: 1px solid var(--line);
-  background: #fafafa;
+  background: var(--menu-bg);
   display: none;
   flex-direction: column;
 }
@@ -575,10 +609,10 @@ body {
   justify-content: space-between;
 }
 .flavor-opt:last-child { border-bottom: 0; }
-.flavor-opt.active { background: #fff4ed; color: var(--accent); font-weight: 800; }
+.flavor-opt.active { background: var(--accent-warm); color: var(--accent); font-weight: 800; }
 .flavor-custom {
   padding: 10px 12px;
-  background: #fff;
+  background: var(--card);
   border-top: 1px solid var(--line);
   display: none;
   flex-direction: column;
@@ -601,7 +635,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  border-bottom: 1px solid var(--hairline);
 }
 .scroll-fab-wrap {
   position: fixed;
@@ -617,7 +651,7 @@ body {
 }
 .scroll-fab {
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--fab-bg);
   color: var(--ink);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   border-radius: 999px;
@@ -630,7 +664,7 @@ body {
 }
 .scroll-fab:active { transform: scale(0.96); }
 .store-notice {
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 10px 12px;
@@ -651,7 +685,7 @@ body {
 }
 .copy-acct-btn {
   border: 1px solid var(--accent);
-  background: #fff8f4;
+  background: var(--accent-warm);
   color: var(--accent);
   border-radius: 8px;
   padding: 3px 9px;
@@ -669,7 +703,7 @@ body {
   box-sizing: border-box;
   border: 1.5px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   padding: 10px 34px 10px 34px;
   font-family: inherit;
   font-size: 13.5px;
@@ -677,6 +711,7 @@ body {
   outline: none;
 }
 .search-bar-input:focus { border-color: var(--accent); }
+.input::placeholder, .search-bar-input::placeholder { color: var(--muted); opacity: 1; }
 .search-bar-icon {
   position: absolute;
   left: 11px;
@@ -691,8 +726,8 @@ body {
   top: 50%;
   transform: translateY(-50%);
   border: 0;
-  background: #e5e7eb;
-  color: #374151;
+  background: var(--clear-bg);
+  color: var(--clear-fg);
   width: 22px;
   height: 22px;
   border-radius: 50%;
@@ -735,7 +770,7 @@ body {
 .sort-chip {
   flex: 0 0 auto;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   color: var(--sub);
   border-radius: 999px;
   padding: 5px 11px;
@@ -746,14 +781,14 @@ body {
 }
 .sort-chip.active {
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
   border-color: var(--ink);
 }
 .pill-low {
   display: inline-block;
-  background: #fff1e6;
-  color: #d9480f;
-  border: 1px solid #ffd8a8;
+  background: var(--pill-low-bg);
+  color: var(--pill-low-fg);
+  border: 1px solid var(--pill-low-line);
   border-radius: 999px;
   padding: 1px 7px;
   font-size: 11px;
@@ -762,9 +797,9 @@ body {
 }
 .pill-fast-deadline {
   display: inline-block;
-  background: #fff0f0;
-  color: #e03131;
-  border: 1px solid #ffc9c9;
+  background: var(--pill-deadline-bg);
+  color: var(--pill-deadline-fg);
+  border: 1px solid var(--pill-deadline-line);
   border-radius: 999px;
   padding: 1px 7px;
   font-size: 11px;
@@ -808,7 +843,7 @@ body {
   border: 0;
   border-radius: 12px;
   background: var(--accent);
-  color: #FFFFFF;
+  color: var(--on-accent);
   font-family: inherit;
   font-size: 15px;
   font-weight: 800;
@@ -975,7 +1010,7 @@ body {
   border-radius: 10px;
   border: 0;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-family: inherit;
   font-size: 15px;
   font-weight: 800;
@@ -1110,7 +1145,7 @@ body {
   border: 0;
   border-radius: 12px;
   background: var(--accent);
-  color: #FFFFFF;
+  color: var(--on-accent);
   font-family: inherit;
   font-size: 15px;
   font-weight: 800;
@@ -1299,7 +1334,7 @@ body {
   </div>
   <div class="modal-footer">
     <div class="modal-footer-inner">
-      <button class="btn-close" style="flex:1; background:#1f2937; color:#fff; border-color:#1f2937; font-weight:800; font-size:15px;" type="button" onclick="closeDetail()">닫기</button>
+      <button class="btn-close" style="flex:1; background:var(--ink); color:var(--bg); border-color:var(--ink); font-weight:800; font-size:15px;" type="button" onclick="closeDetail()">닫기</button>
     </div>
   </div>
 </div>
@@ -3943,7 +3978,7 @@ function render() {
             </div>
           </div>
           ${o.id === 'g1226_2780_1'
-            ? `<div style="padding:6px 12px; border-radius:999px; background:${q > 0 ? 'var(--accent)' : '#f3f4f6'}; color:${q > 0 ? '#fff' : 'var(--ink)'}; font-size:13px; font-weight:800; flex-shrink:0;">${q}세트</div>`
+            ? `<div style="padding:6px 12px; border-radius:999px; background:${q > 0 ? 'var(--accent)' : 'var(--fill)'}; color:${q > 0 ? 'var(--on-accent)' : 'var(--ink)'}; font-size:13px; font-weight:800; flex-shrink:0;">${q}세트</div>`
             : `<div class="stepper">
                 <button class="step-btn" type="button" ${q <= 0 || stepOff ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
                 <div class="step-qty">${q}${unit}</div>
@@ -4106,7 +4141,7 @@ function showReceipt(name, phone, note, items, serverTotal) {
   window.scrollTo(0, 0);
 
   const bankHtml = (payMethod === '계좌이체')
-    ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(37,99,235,0.08);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>💳 우리은행 <strong>1002-431-414535</strong> (김성두)</span><button type="button" onclick="copyBankAcct()" style="border:0;background:#2563eb;color:#fff;font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;">계좌 복사</button></div>`
+    ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>💳 우리은행 <strong>1002-431-414535</strong> (김성두)</span><button type="button" onclick="copyBankAcct()" style="border:0;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;">계좌 복사</button></div>`
     : '';
   document.getElementById('done-desc').innerHTML =
     `<strong>${escapeHtml(name)}</strong>님 주문이 정상 접수되었어요.<br>총 결제 금액: <strong style="color:var(--accent);">${fmt(total)}</strong>` +
@@ -4214,8 +4249,8 @@ function renderChickenFlavorBox() {
       : `현재 ${curSum}봉 선택됨 · ${3 - rem}봉 더 고르면 ${sets + 1}세트가 돼요`);
 
   return `
-    <div class="flavor-box" style="border:1.5px solid var(--accent); background:#fff8f4;">
-      <button type="button" class="flavor-trigger" style="padding:12px 14px; font-size:15px; font-weight:800; color:var(--accent); background:#fff8f4;" onclick="toggleChickenFlavorMenu()">
+    <div class="flavor-box" style="border:1.5px solid var(--accent); background:var(--accent-warm);">
+      <button type="button" class="flavor-trigger" style="padding:12px 14px; font-size:15px; font-weight:800; color:var(--accent); background:transparent;" onclick="toggleChickenFlavorMenu()">
         <span>👇 ${escapeHtml(triggerText)}</span>
         <span>${chickenFlavorOpen ? '▲' : '▼'}</span>
       </button>
@@ -4431,7 +4466,7 @@ function runLookup() {
           const g = byDay[dayKey];
           const sumTxt = g.allPriced && g.sum > 0 ? `${g.sum.toLocaleString()}원` : '';
           return `
-            <div style="margin-top:6px; padding:7px 9px; border-radius:9px; background:#fff; border:1px solid var(--line);">
+            <div style="margin-top:6px; padding:7px 9px; border-radius:9px; background:var(--card); border:1px solid var(--line);">
               <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:var(--ink); margin-bottom:4px;">
                 <span>📅 ${escapeHtml(dayKey)} 수령</span>
                 ${sumTxt ? `<span style="color:var(--accent);">${sumTxt}</span>` : ''}
