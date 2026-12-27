@@ -3888,7 +3888,7 @@ function render() {
       if (q > 0) prodSelected = true;
     });
     const isCardSoldout = prodAvailTotal === 0;
-    const isPreorder = !!p.preorder;
+    const isPreorder = !!p.preorder && visibleOpts.every(o => (stocks[o.id] ?? o.stock) >= 500);
     const unitSet = [...new Set(visibleOpts.map(getOptUnit))];
     const remainText = isCardSoldout
       ? '마감된 상품입니다'
@@ -3905,6 +3905,7 @@ function render() {
       const avail = stocks[o.id] ?? o.stock;
       const rem = Math.max(0, avail - q);
       const isOptSoldout = avail === 0;
+      const isOptPreorder = !!(isPreorder || o.preorder) && avail >= 500;
       const unit = o.id === 'g1226_2780_1' ? '세트' : getOptUnit(o);
       const stepOff = locked || isOptSoldout || o.id === 'g1226_2780_1';
       return `
@@ -3913,7 +3914,7 @@ function render() {
             <div class="opt-name">${o.label}</div>
             <div class="opt-sub">
               <span class="opt-price">${fmt(o.price)}</span>
-              <span class="opt-stock ${(!isPreorder && !o.preorder && rem <= 5) ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : ((isPreorder || o.preorder) ? '선주문 (주문가능)' : `재고: ${rem}${unit}`)}</span>
+              <span class="opt-stock ${(!isOptPreorder && rem <= 5) ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : (isOptPreorder ? '선주문 (주문가능)' : `재고: ${rem}${unit}`)}</span>
             </div>
           </div>
           ${o.id === 'g1226_2780_1'
