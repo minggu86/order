@@ -3929,7 +3929,8 @@ function getActiveEvents() {
 }
 
 let activeDate = (getActiveEvents()[0] && getActiveEvents()[0].id) || '';
-let activeCat = '전체';
+// '' = 아직 선택 전(자동): 첫 번째 실제 카테고리가 기본 선택된다. '전체'는 사용자가 칩을 눌렀을 때만 유지
+let activeCat = '';
 let activeSort = 'default';
 let prodSearchQ = '';
 let currentDetailId = null;
@@ -4076,7 +4077,7 @@ function applyUrlTarget() {
     const ev = getActiveEvents().find(e => e.id === qDate || e.id.startsWith(qDate) || e.ymd === qDate);
     if (ev) {
       activeDate = ev.id;
-      activeCat = '전체';
+      activeCat = '';
       render();
     }
   }
@@ -4121,7 +4122,7 @@ function renderDates() {
     btn.innerHTML = `<div class="d-main">${ev.id}</div><div class="d-sub">${cnt}개 상품</div>`;
     btn.onclick = () => {
       activeDate = ev.id;
-      activeCat = '전체';
+      activeCat = ''; // 날짜를 바꾸면 그 날짜의 첫 번째 카테고리가 기본 선택
       render();
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
@@ -4141,18 +4142,32 @@ function renderDates() {
   }
 }
 
-function renderCats(dateProducts) {
-  const counts = { '전체': dateProducts.length };
+// 카테고리 칩 표시 순서 (전체는 항상 맨 뒤)
+const CAT_ORDER = ['새벽과일', '공구', '2차 특가'];
+function getCatsInOrder(dateProducts) {
+  const counts = {};
   dateProducts.forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
-  const cats = Object.keys(counts);
+  const present = Object.keys(counts);
+  const ordered = CAT_ORDER.filter(c => present.includes(c))
+    .concat(present.filter(c => !CAT_ORDER.includes(c)));
+  return ordered.map(name => ({ name, count: counts[name] }));
+}
+function renderCats(dateProducts) {
+  const cats = getCatsInOrder(dateProducts);
+  // 선택한 카테고리가 이 날짜에 없으면(최초 로드 시 activeCat === '') 첫 번째 카테고리로
+  if (activeCat !== '전체' && !cats.some(c => c.name === activeCat)) {
+    activeCat = cats.length ? cats[0].name : '전체';
+  }
   const el = document.getElementById('cat-strip');
   el.innerHTML = '';
-  cats.forEach(c => {
+  const items = cats.map(c => ({ name: c.name, count: c.count }));
+  items.push({ name: '전체', count: dateProducts.length });
+  items.forEach(({ name: c, count }) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'cat-chip' + (activeCat === c ? ' active' : '');
     const icon = c === '새벽과일' ? '🍑 ' : c === '2차 특가' ? '⏰ ' : c === '공구' ? '🛍️ ' : '';
-    btn.textContent = `${icon}${c} ${counts[c]}`;
+    btn.textContent = `${icon}${c} ${count}`;
     btn.onclick = () => { activeCat = c; render(); };
     el.appendChild(btn);
   });
