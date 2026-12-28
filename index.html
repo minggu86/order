@@ -44,6 +44,14 @@
   --catbadge-closed-bg: #E5E7EB;
   --catbadge-closed-fg: #374151;
   --catbadge-closed-line: #C9CFD8;
+  --preview-bg: #7C2D12;
+  --preview-fg: #FFFFFF;
+  --preview-line: #431407;
+  --pending-bg: #92400E;
+  --pending-fg: #FFFFFF;
+  --pending-line: #78350F;
+  --pending-soft: #FFF4E5;
+  --pending-soft-line: #C2410C;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -85,6 +93,14 @@
     --catbadge-closed-bg: #2E3440;
     --catbadge-closed-fg: #C9D1DC;
     --catbadge-closed-line: #3E4757;
+    --preview-bg: #FCD34D;
+    --preview-fg: #2A1A00;
+    --preview-line: #F59E0B;
+    --pending-bg: #FCD34D;
+    --pending-fg: #2A1A00;
+    --pending-line: #F59E0B;
+    --pending-soft: rgba(252, 211, 77, 0.16);
+    --pending-soft-line: #FCD34D;
   }
 }
 * { box-sizing: border-box; }
@@ -117,6 +133,86 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+/* 사장님 미리보기(?preview=1) 배너 · 판매대기(OFF) 표시 */
+.preview-banner {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  background: var(--preview-bg);
+  color: var(--preview-fg);
+  border: 1px solid var(--preview-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+.preview-banner.show { display: flex; }
+.pending-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  margin-right: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--pending-bg);
+  color: var(--pending-fg);
+  border: 1px solid var(--pending-line);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.product-card.has-pending {
+  border-color: var(--pending-soft-line);
+}
+.opt-row.is-pending {
+  background: var(--pending-soft);
+  border: 1.5px dashed var(--pending-soft-line);
+  padding: 8.5px 10.5px;
+}
+.product-card.is-soldout .opt-row.is-pending {
+  background: var(--pending-soft);
+}
+.opt-stock.pending {
+  background: var(--pending-bg);
+  color: var(--pending-fg);
+  border: 1px solid var(--pending-line);
+  font-weight: 800;
+}
+.pending-qty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--pending-bg);
+  color: var(--pending-fg);
+  border: 1px solid var(--pending-line);
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.modal-pending {
+  display: none;
+  background: var(--pending-bg);
+  color: var(--pending-fg);
+  border: 1px solid var(--pending-line);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 9px 12px;
+  border-radius: 10px;
+  margin: 0 0 10px;
 }
 
 /* 날짜별 수령 탭 */
@@ -1342,6 +1438,7 @@ body {
 <body>
 <div class="wrap">
   <div class="sticky-top">
+    <div id="preview-banner" class="preview-banner" role="status">👀 사장님 미리보기 모드 — 판매대기(OFF) 상품도 함께 표시됩니다</div>
     <div class="top-badge" style="margin-bottom:0;">
       <span>🍓 밍구네 과일가게</span>
       <button type="button" class="lookup-trigger" onclick="openLookup()">🔍 내 주문 확인</button>
@@ -1511,6 +1608,7 @@ body {
       <div class="modal-body">
         <h2 class="modal-title" id="modal-title"></h2>
         <div class="modal-lock" id="modal-lock">⏰ 11:30 이후 주문 가능</div>
+        <div class="modal-pending" id="modal-pending"></div>
         <div class="modal-price-range" id="modal-price-range"></div>
         <div class="modal-date" id="modal-date"></div>
         <div class="modal-sec-title">상세 정보</div>
@@ -1530,6 +1628,14 @@ body {
 <script>
 // 실시간 재고·주문 접수 Google Apps Script 웹 앱
 const API_URL = 'https://script.google.com/macros/s/AKfycby-q1Mgf9boe9EY3XcdXERgKpQw6FOwaAcXAh7iBFC0j-mbn3aY5rcvEEy4VlnuzDzp/exec';
+
+// 사장님 미리보기 모드: 주소에 ?preview=1 을 붙이면 판매대기(OFF, hidden) 상품·옵션까지 함께 보인다
+const PREVIEW_MODE = (() => {
+  try {
+    const v = new URLSearchParams(window.location.search).get('preview');
+    return v === '1' || v === 'true';
+  } catch (e) { return false; }
+})();
 
 const EVENTS = [
   {
@@ -4948,8 +5054,24 @@ function applyStocks(serverStocks, rerender) {
   return changed;
 }
 
+function isOptionPending(o) {
+  return !!(o && hiddenMap[o.id]);
+}
+// 상품에 판매대기(OFF) 옵션이 하나라도 있는지 (미리보기 표시 판단용)
+function hasPendingOption(p) {
+  return p.hidden === true || (p.options || []).some(o => hiddenMap[o.id]);
+}
+// 상품의 모든 옵션이 판매대기(OFF)인지
+function isProductPending(p) {
+  if (p.hidden === true) return true;
+  const opts = p.options || [];
+  return opts.length > 0 && opts.every(o => hiddenMap[o.id]);
+}
 function getVisibleOptions(p) {
-  return (p.options || []).filter(o => !hiddenMap[o.id]);
+  if (p.hidden === true) return PREVIEW_MODE ? (p.options || []).slice() : [];
+  const opts = p.options || [];
+  // 미리보기 모드에서는 판매대기(OFF) 옵션도 숨기지 않고 함께 표시한다
+  return PREVIEW_MODE ? opts.slice() : opts.filter(o => !hiddenMap[o.id]);
 }
 
 function getVisibleProductsForDate(dateId) {
@@ -5209,6 +5331,7 @@ function render() {
   let totalQty = 0, totalAmt = 0;
   const selUnits = new Set();
   PRODUCTS.forEach(p => p.options.forEach(o => {
+    if (hiddenMap[o.id]) return; // 판매대기(OFF) 옵션은 주문 대상이 아니다
     const q = cart[o.id] || 0;
     totalQty += q;
     totalAmt += q * o.price;
@@ -5235,6 +5358,8 @@ function render() {
   visible.forEach(p => {
     const visibleOpts = getVisibleOptions(p);
     const locked = isOpenLocked(p);
+    const isPendingProd = PREVIEW_MODE && hasPendingOption(p);
+    const pendingAll = PREVIEW_MODE && isProductPending(p);
     let prodRemain = 0;
     let prodAvailTotal = 0;
     let prodSelected = false;
@@ -5245,25 +5370,43 @@ function render() {
       prodRemain += Math.max(0, avail - q);
       if (q > 0) prodSelected = true;
     });
-    const isCardSoldout = prodAvailTotal === 0;
+    const isCardSoldout = pendingAll ? false : prodAvailTotal === 0;
     const isPreorder = !!p.preorder && visibleOpts.every(o => (stocks[o.id] ?? o.stock) >= 500);
     const unitSet = [...new Set(visibleOpts.map(getOptUnit))];
-    const isLowStock = !isCardSoldout && !isPreorder && prodRemain > 0 && prodRemain <= 5;
+    const isLowStock = !isCardSoldout && !isPreorder && !pendingAll && prodRemain > 0 && prodRemain <= 5;
     const remainNumText = unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`;
-    const remainText = isCardSoldout
-      ? '마감된 상품입니다'
-      : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (isLowStock ? `<span class="remain-low">${remainNumText}</span>` : remainNumText));
-    const lockBadge = locked ? `<span class="lock-badge">⏰ ${lockTimeLabel(p)} 이후 주문 가능</span>` : '';
+    const remainText = pendingAll
+      ? '판매대기(OFF) 중인 상품이에요 — 일반 손님 화면에는 보이지 않아요'
+      : (isCardSoldout
+        ? '마감된 상품입니다'
+        : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (isLowStock ? `<span class="remain-low">${remainNumText}</span>` : remainNumText)));
+    const pendingPill = isPendingProd ? '<span class="pending-pill">⏸️ 판매대기 (OFF)</span>' : '';
+    const lockBadge = (locked && !pendingAll) ? `<span class="lock-badge">⏰ ${lockTimeLabel(p)} 이후 주문 가능</span>` : '';
     const lowPill = isLowStock ? `<span class="pill-low">🔥 ${prodRemain}${unitSet.length === 1 ? unitSet[0] : '개'} 남음!</span>` : '';
-    const fastPill = (!isCardSoldout && (p.badge || '').includes('월요일 아침 7시 마감')) ? `<span class="pill-fast-deadline">⏰ 월 아침 7시 마감</span>` : '';
+    const fastPill = (!isCardSoldout && !pendingAll && (p.badge || '').includes('월요일 아침 7시 마감')) ? `<span class="pill-fast-deadline">⏰ 월 아침 7시 마감</span>` : '';
 
     const card = document.createElement('div');
     card.id = 'prod-' + p.id;
-    card.className = 'product-card' + (prodSelected ? ' has-selected' : '') + (isCardSoldout ? ' is-soldout' : '') + (locked ? ' is-locked' : '');
+    card.className = 'product-card' + (prodSelected ? ' has-selected' : '') + (isCardSoldout ? ' is-soldout' : '') + (locked ? ' is-locked' : '') + (isPendingProd ? ' has-pending' : '');
     let optsHtml = visibleOpts.map(o => {
       const q = cart[o.id] || 0;
       const avail = stocks[o.id] ?? o.stock;
       const rem = Math.max(0, avail - q);
+      const isOptPending = PREVIEW_MODE && isOptionPending(o);
+      if (isOptPending) {
+        return `
+        <div class="opt-row is-pending">
+          <div class="opt-info">
+            <div class="opt-name">${o.label}</div>
+            <div class="opt-sub">
+              <span class="opt-price">${fmt(o.price)}</span>
+              <span class="opt-stock pending">⏸️ 판매대기 (OFF)</span>
+            </div>
+          </div>
+          <div class="pending-qty">대기중</div>
+        </div>
+      `;
+      }
       const isOptSoldout = avail === 0;
       const isOptPreorder = !!(isPreorder || o.preorder) && avail >= 500;
       const unit = o.id === 'g1226_2780_1' ? '세트' : getOptUnit(o);
@@ -5296,7 +5439,7 @@ function render() {
     }).join('');
 
     const photoBadge = p.gallery && p.gallery.length > 1 ? `<span class="thumb-more">사진 ${p.gallery.length}</span>` : '';
-    const showHot = isProductFeatured(p) && !isCardSoldout;
+    const showHot = isProductFeatured(p) && !isCardSoldout && !pendingAll;
     card.innerHTML = `
       <div class="product-head" onclick="openDetail('${p.id}')">
         <div class="thumb-wrap">
@@ -5305,13 +5448,13 @@ function render() {
           ${photoBadge}
         </div>
         <div class="product-meta">
-          <div class="quote-bar">${isSearching ? `[${p.date}] ` : ''}${p.badge}${lockBadge}${fastPill}${lowPill}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
+          <div class="quote-bar">${pendingPill}${isSearching ? `[${p.date}] ` : ''}${p.badge}${lockBadge}${fastPill}${lowPill}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
           <div class="product-title">${p.title}</div>
           <div class="product-remain">${remainText} <span class="detail-hint">상세·사진 더보기 ›</span></div>
         </div>
       </div>
       <div class="opt-list">${optsHtml}</div>
-      ${p.id === 'g1226_2780' ? renderChickenFlavorBox() : ''}
+      ${(p.id === 'g1226_2780' && !hiddenMap['g1226_2780_1']) ? renderChickenFlavorBox() : ''}
     `;
     list.appendChild(card);
   });
@@ -5338,8 +5481,10 @@ function openDetail(prodId) {
   currentDetailId = prodId;
 
   document.getElementById('modal-hero-img').src = p.img;
-  const modalShowHot = isProductFeatured(p) && !isProductSoldout(p);
-  document.getElementById('modal-title').innerHTML = (modalShowHot ? '<span class="hot-inline">🔥 강추</span>' : '') + escapeHtml(p.title);
+  const pendingAll = PREVIEW_MODE && isProductPending(p);
+  const hasPending = PREVIEW_MODE && hasPendingOption(p);
+  const modalShowHot = isProductFeatured(p) && !isProductSoldout(p) && !pendingAll;
+  document.getElementById('modal-title').innerHTML = (pendingAll ? '<span class="pending-pill">⏸️ 판매대기 (OFF)</span>' : '') + (modalShowHot ? '<span class="hot-inline">🔥 강추</span>' : '') + escapeHtml(p.title);
   const prices = p.options.map(o => o.price);
   const minP = Math.min(...prices), maxP = Math.max(...prices);
   document.getElementById('modal-price-range').textContent = minP === maxP ? fmt(minP) : `${fmt(minP)} ~ ${fmt(maxP)}`;
@@ -5349,13 +5494,25 @@ function openDetail(prodId) {
   const locked = isOpenLocked(p);
   const lockEl = document.getElementById('modal-lock');
   if (lockEl) {
-    lockEl.style.display = locked ? 'block' : 'none';
+    lockEl.style.display = (locked && !pendingAll) ? 'block' : 'none';
     lockEl.textContent = `⏰ ${lockTimeLabel(p)} 이후 주문 가능`;
+  }
+  const pendingEl = document.getElementById('modal-pending');
+  if (pendingEl) {
+    pendingEl.style.display = hasPending ? 'block' : 'none';
+    pendingEl.textContent = pendingAll
+      ? '⏸️ 판매대기 (OFF) 상품 — 일반 손님 화면에는 보이지 않고, 주문도 받지 않아요'
+      : '⏸️ 판매대기 (OFF) 옵션이 함께 있어요 — 그 옵션은 주문할 수 없어요';
   }
   const selBtn = document.getElementById('detail-select-btn');
   if (selBtn) {
-    selBtn.disabled = locked;
-    selBtn.textContent = locked ? `⏰ ${lockTimeLabel(p)} 이후 주문 가능` : '옵션 선택하기';
+    if (pendingAll) {
+      selBtn.disabled = true;
+      selBtn.textContent = '⏸️ 판매대기 (OFF) — 주문 불가';
+    } else {
+      selBtn.disabled = locked;
+      selBtn.textContent = locked ? `⏰ ${lockTimeLabel(p)} 이후 주문 가능` : '옵션 선택하기';
+    }
   }
 
   const gal = document.getElementById('modal-gallery');
@@ -5388,6 +5545,7 @@ function selectFromDetail() {
   const id = currentDetailId;
   const p = PRODUCTS.find(x => x.id === id);
   if (isOpenLocked(p)) return;
+  if (p && PREVIEW_MODE && isProductPending(p)) return;
   closeDetail();
   if (id) {
     const el = document.getElementById('prod-' + id);
@@ -5398,6 +5556,7 @@ function selectFromDetail() {
 function chg(id, delta) {
   const found = findOption(id);
   if (!found || isOpenLocked(found.p)) return;
+  if (hiddenMap[id]) { showToast('⏸️ 판매대기 (OFF) 상품은 주문할 수 없어요'); return; }
   const cur = cart[id] || 0;
   const avail = stocks[id] ?? 0;
   const next = cur + delta;
@@ -5610,6 +5769,7 @@ function toggleChickenFlavorMenu() {
 }
 
 function chgChickenFlavor(key, delta) {
+  if (hiddenMap['g1226_2780_1']) { showToast('⏸️ 판매대기 (OFF) 상품은 주문할 수 없어요'); return; }
   chickenCustom[key] = Math.max(0, (chickenCustom[key] || 0) + delta);
   const sum = chickenCustom.orig + chickenCustom.pepper + chickenCustom.bbq;
   cart['g1226_2780_1'] = Math.floor(sum / 3);
@@ -5697,6 +5857,7 @@ function submitOrder() {
   PRODUCTS.forEach(p => {
     if (isOpenLocked(p)) return;
     p.options.forEach(o => {
+      if (hiddenMap[o.id]) return; // 판매대기(OFF) 옵션은 실주문 차단
       const q = cart[o.id] || 0;
       if (q > 0) items.push({ optionId: o.id, label: `[${p.date}] ${p.title} - ${o.label}`, qty: q });
     });
@@ -5887,6 +6048,7 @@ function renderCartModal() {
   PRODUCTS.forEach(p => {
     if (isOpenLocked(p)) return;
     p.options.forEach(o => {
+      if (hiddenMap[o.id]) return; // 판매대기(OFF) 옵션은 장바구니에 담지 않는다
       const q = cart[o.id] || 0;
       if (q > 0) {
         picked.push({ p, o, q });
@@ -5985,6 +6147,10 @@ function backToOrder() {
   render();
 }
 
+if (PREVIEW_MODE) {
+  const pb = document.getElementById('preview-banner');
+  if (pb) pb.classList.add('show');
+}
 render();
 try {
   const savedName = localStorage.getItem('minggu_buyer_name');
