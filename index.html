@@ -26,9 +26,14 @@
   --hairline: rgba(0, 0, 0, 0.04);
   --clear-bg: #E5E7EB;
   --clear-fg: #374151;
-  --pill-low-bg: #FFF1E6;
-  --pill-low-fg: #C2410C;
-  --pill-low-line: #FFD8A8;
+  --stock-bg: #047857;
+  --stock-fg: #FFFFFF;
+  --stock-line: #065F46;
+  --low-bg-a: #B91C1C;
+  --low-bg-b: #C2410C;
+  --low-fg: #FFFFFF;
+  --low-line: #7F1D1D;
+  --low-ring: rgba(185, 28, 28, 0.30);
   --pill-deadline-bg: #FFF0F0;
   --pill-deadline-fg: #C92A2A;
   --pill-deadline-line: #FFC9C9;
@@ -59,9 +64,14 @@
     --hairline: rgba(255, 255, 255, 0.07);
     --clear-bg: #2E3440;
     --clear-fg: #C9D1DC;
-    --pill-low-bg: rgba(251, 146, 60, 0.18);
-    --pill-low-fg: #FDBA74;
-    --pill-low-line: rgba(251, 146, 60, 0.45);
+    --stock-bg: #6EE7B7;
+    --stock-fg: #052E16;
+    --stock-line: #34D399;
+    --low-bg-a: #B91C1C;
+    --low-bg-b: #C2410C;
+    --low-fg: #FFFFFF;
+    --low-line: #FCA5A5;
+    --low-ring: rgba(248, 113, 113, 0.45);
     --pill-deadline-bg: rgba(248, 113, 113, 0.18);
     --pill-deadline-fg: #FCA5A5;
     --pill-deadline-line: rgba(248, 113, 113, 0.45);
@@ -208,13 +218,22 @@ body {
 }
 .product-card.is-soldout {
   background: var(--fill);
-  opacity: 0.68;
 }
 .product-card.is-soldout .thumb {
   filter: grayscale(0.75);
 }
 .product-card.is-soldout .product-title {
   color: var(--quiet);
+}
+.product-card.is-soldout .quote-bar {
+  background: var(--card);
+  color: var(--quiet);
+}
+.product-card.is-soldout .product-remain {
+  color: var(--quiet);
+}
+.product-card.is-soldout .opt-row {
+  background: var(--card);
 }
 .soldout-badge {
   display: inline-block;
@@ -227,8 +246,11 @@ body {
   margin-left: 4px;
 }
 .opt-row.is-soldout {
-  opacity: 0.58;
   background: var(--fill);
+}
+.opt-row.is-soldout .opt-price,
+.opt-row.is-soldout .step-qty {
+  color: var(--quiet);
 }
 .lock-badge {
   display: inline-block;
@@ -241,11 +263,8 @@ body {
   margin-left: 4px;
   white-space: nowrap;
 }
-.opt-row.is-locked {
-  opacity: 0.72;
-}
-.opt-row.is-locked .stepper {
-  opacity: 0.55;
+.opt-row.is-locked .step-qty {
+  color: var(--muted);
 }
 .modal-lock {
   display: none;
@@ -353,6 +372,10 @@ body {
   color: var(--sub);
   font-weight: 600;
 }
+.remain-low {
+  color: var(--red);
+  font-weight: 800;
+}
 .detail-hint {
   color: var(--accent);
   font-weight: 700;
@@ -388,12 +411,57 @@ body {
 .opt-sub {
   font-size: 12px;
   color: var(--sub);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
 }
 .opt-price {
   font-weight: 800;
   color: var(--text);
 }
-.opt-stock.low { color: var(--red); font-weight: 700; }
+/* 옵션 줄 재고 배지: 라이트·다크 모두 4.5:1 이상 대비 */
+.opt-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  background: var(--stock-bg);
+  color: var(--stock-fg);
+  border: 1px solid var(--stock-line);
+}
+.opt-stock.pre {
+  background: var(--card);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  font-weight: 700;
+}
+.opt-stock.out {
+  background: var(--clear-bg);
+  color: var(--clear-fg);
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+.opt-stock.low {
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--low-bg-a) 0%, var(--low-bg-b) 100%);
+  color: var(--low-fg);
+  border: 1px solid var(--low-line);
+  box-shadow: 0 2px 8px var(--low-ring);
+  animation: lowStockPulse 1.6s ease-in-out infinite;
+}
+@keyframes lowStockPulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--low-ring), 0 2px 8px var(--low-ring); }
+  50% { box-shadow: 0 0 0 3px transparent, 0 3px 10px var(--low-ring); }
+}
 
 .stepper {
   display: flex;
@@ -786,14 +854,20 @@ body {
 }
 .pill-low {
   display: inline-block;
-  background: var(--pill-low-bg);
-  color: var(--pill-low-fg);
-  border: 1px solid var(--pill-low-line);
+  background: linear-gradient(135deg, var(--low-bg-a) 0%, var(--low-bg-b) 100%);
+  color: var(--low-fg);
+  border: 1px solid var(--low-line);
   border-radius: 999px;
-  padding: 1px 7px;
-  font-size: 11px;
-  font-weight: 800;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 900;
   margin-left: 5px;
+  box-shadow: 0 2px 8px var(--low-ring);
+  animation: lowStockPulse 1.6s ease-in-out infinite;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opt-stock.low, .pill-low { animation: none; }
 }
 .pill-fast-deadline {
   display: inline-block;
@@ -4283,11 +4357,13 @@ function render() {
     const isCardSoldout = prodAvailTotal === 0;
     const isPreorder = !!p.preorder && visibleOpts.every(o => (stocks[o.id] ?? o.stock) >= 500);
     const unitSet = [...new Set(visibleOpts.map(getOptUnit))];
+    const isLowStock = !isCardSoldout && !isPreorder && prodRemain > 0 && prodRemain <= 5;
+    const remainNumText = unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`;
     const remainText = isCardSoldout
       ? '마감된 상품입니다'
-      : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`));
+      : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (isLowStock ? `<span class="remain-low">${remainNumText}</span>` : remainNumText));
     const lockBadge = locked ? `<span class="lock-badge">⏰ ${lockTimeLabel(p)} 이후 주문 가능</span>` : '';
-    const lowPill = (!isCardSoldout && !isPreorder && prodRemain > 0 && prodRemain <= 5) ? `<span class="pill-low">🔥 ${prodRemain}${unitSet.length === 1 ? unitSet[0] : '개'} 남음</span>` : '';
+    const lowPill = isLowStock ? `<span class="pill-low">🔥 ${prodRemain}${unitSet.length === 1 ? unitSet[0] : '개'} 남음!</span>` : '';
     const fastPill = (!isCardSoldout && (p.badge || '').includes('월요일 아침 7시 마감')) ? `<span class="pill-fast-deadline">⏰ 월 아침 7시 마감</span>` : '';
 
     const card = document.createElement('div');
@@ -4307,7 +4383,13 @@ function render() {
             <div class="opt-name">${o.label}</div>
             <div class="opt-sub">
               <span class="opt-price">${fmt(o.price)}</span>
-              <span class="opt-stock ${(!isOptPreorder && rem <= 5) ? 'low' : ''}"> · ${isOptSoldout ? '마감/품절' : (isOptPreorder ? '선주문 (주문가능)' : `재고: ${rem}${unit}`)}</span>
+              ${isOptSoldout
+                ? '<span class="opt-stock out">마감/품절</span>'
+                : (isOptPreorder
+                  ? '<span class="opt-stock pre">선주문 (주문가능)</span>'
+                  : (rem <= 5
+                    ? `<span class="opt-stock low">🔥 ${rem}${unit} 남음!</span>`
+                    : `<span class="opt-stock">재고: ${rem}${unit}</span>`))}
             </div>
           </div>
           ${o.id === 'g1226_2780_1'
