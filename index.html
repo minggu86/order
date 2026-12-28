@@ -41,6 +41,9 @@
   --green: #047857;
   --lock-bg: #FEF3C7;
   --lock-fg: #78350F;
+  --catbadge-closed-bg: #E5E7EB;
+  --catbadge-closed-fg: #374151;
+  --catbadge-closed-line: #C9CFD8;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -79,6 +82,9 @@
     --green: #4ADE80;
     --lock-bg: rgba(251, 191, 36, 0.18);
     --lock-fg: #FDE68A;
+    --catbadge-closed-bg: #2E3440;
+    --catbadge-closed-fg: #C9D1DC;
+    --catbadge-closed-line: #3E4757;
   }
 }
 * { box-sizing: border-box; }
@@ -182,20 +188,50 @@ body {
 .cat-strip::-webkit-scrollbar { display: none; }
 .cat-chip {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--sub);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
-  padding: 8px 14px;
+  line-height: 1.2;
+  padding: 7px 11px;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
 }
 .cat-chip.active {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+.cat-chip-label { white-space: nowrap; }
+/* 카테고리 상태 미니 알약 뱃지: 주문가능(고대비 초록) / 마감(차분한 회색) */
+.cat-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.cat-badge.open {
+  background: var(--stock-bg);
+  color: var(--stock-fg);
+  border-color: var(--stock-line);
+}
+.cat-badge.closed {
+  background: var(--catbadge-closed-bg);
+  color: var(--catbadge-closed-fg);
+  border-color: var(--catbadge-closed-line);
 }
 
 .product-list {
@@ -4726,8 +4762,10 @@ function getActiveEvents() {
 }
 
 let activeDate = (getActiveEvents()[0] && getActiveEvents()[0].id) || '';
-// '' = 아직 선택 전(자동): 첫 번째 실제 카테고리가 기본 선택된다. '전체'는 사용자가 칩을 눌렀을 때만 유지
+// '' = 아직 선택 전(자동): 맨 앞의 주문 가능한 카테고리가 기본 선택된다. '전체'는 사용자가 칩을 눌렀을 때만 유지
 let activeCat = '';
+// true = 자동 선택(최초 로드·날짜 전환 등): 맨 앞의 주문 가능한 카테고리를 계속 따라간다. false = 사용자가 칩을 직접 고른 상태
+let activeCatIsAuto = true;
 let activeSort = 'default';
 let prodSearchQ = '';
 let currentDetailId = null;
@@ -4859,6 +4897,7 @@ function applyUrlTarget() {
   if (targetProd) {
     activeDate = targetProd.date;
     activeCat = '전체';
+    activeCatIsAuto = false;
     render();
     setTimeout(() => {
       const el = document.getElementById('prod-' + targetProd.id);
@@ -4875,6 +4914,7 @@ function applyUrlTarget() {
     if (ev) {
       activeDate = ev.id;
       activeCat = '';
+      activeCatIsAuto = true;
       render();
     }
   }
@@ -4919,7 +4959,8 @@ function renderDates() {
     btn.innerHTML = `<div class="d-main">${ev.id}</div><div class="d-sub">${cnt}개 상품</div>`;
     btn.onclick = () => {
       activeDate = ev.id;
-      activeCat = ''; // 날짜를 바꾸면 그 날짜의 첫 번째 카테고리가 기본 선택
+      activeCat = ''; // 날짜를 바꾸면 그 날짜의 첫 번째(주문 가능한) 카테고리가 기본 선택
+      activeCatIsAuto = true;
       render();
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
@@ -4939,33 +4980,54 @@ function renderDates() {
   }
 }
 
-// 카테고리 칩 표시 순서 (전체는 항상 맨 뒤)
+// 카테고리 칩 표시 순서: 주문 가능한 카테고리 → 전체 → 전부 마감/품절된 카테고리(맨 뒤)
 const CAT_ORDER = ['새벽과일', '상시주문 특가', '공구'];
+// 카테고리의 (숨김 제외) 모든 옵션 재고가 0이면 그 카테고리는 전부 마감·품절된 것
+// (openAfter 잠금 여부와 무관하게 재고가 1개 이상 남은 옵션이 있으면 주문 가능한 카테고리로 본다)
+function isCategorySoldOut(catProducts) {
+  return !catProducts.some(p => getVisibleOptions(p).some(o => (stocks[o.id] ?? o.stock) > 0));
+}
 function getCatsInOrder(dateProducts) {
-  const counts = {};
-  dateProducts.forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
-  const present = Object.keys(counts);
+  const byCat = {};
+  dateProducts.forEach(p => (byCat[p.category] = byCat[p.category] || []).push(p));
+  const present = Object.keys(byCat);
   const ordered = CAT_ORDER.filter(c => present.includes(c))
     .concat(present.filter(c => !CAT_ORDER.includes(c)));
-  return ordered.map(name => ({ name, count: counts[name] }));
+  const alive = [], dead = [];
+  ordered.forEach(name => {
+    const item = { name, count: byCat[name].length, soldOut: isCategorySoldOut(byCat[name]) };
+    (item.soldOut ? dead : alive).push(item);
+  });
+  return alive.concat(dead);
 }
 function renderCats(dateProducts) {
   const cats = getCatsInOrder(dateProducts);
-  // 선택한 카테고리가 이 날짜에 없으면(최초 로드 시 activeCat === '') 첫 번째 카테고리로
-  if (activeCat !== '전체' && !cats.some(c => c.name === activeCat)) {
-    activeCat = cats.length ? cats[0].name : '전체';
+  const aliveCats = cats.filter(c => !c.soldOut);
+  const deadCats = cats.filter(c => c.soldOut);
+  // 기본 선택: 마감으로 뒤로 밀린 카테고리가 아니라 정렬된 칩 목록의 맨 앞(주문 가능한 첫 카테고리).
+  // 모두 마감·품절이면 '전체'.
+  if (activeCatIsAuto || activeCat === '' || (activeCat !== '전체' && !cats.some(c => c.name === activeCat))) {
+    activeCat = aliveCats.length ? aliveCats[0].name : '전체';
+    activeCatIsAuto = true;
   }
   const el = document.getElementById('cat-strip');
   el.innerHTML = '';
-  const items = cats.map(c => ({ name: c.name, count: c.count }));
-  items.push({ name: '전체', count: dateProducts.length });
-  items.forEach(({ name: c, count }) => {
+  const items = aliveCats.map(c => ({ name: c.name, count: c.count, soldOut: false }));
+  items.push({ name: '전체', count: dateProducts.length, soldOut: null });
+  deadCats.forEach(c => items.push({ name: c.name, count: c.count, soldOut: true }));
+  items.forEach(({ name: c, count, soldOut }) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'cat-chip' + (activeCat === c ? ' active' : '');
     const icon = c === '새벽과일' ? '🍑 ' : c === '상시주문 특가' ? '⏰ ' : c === '공구' ? '🛍️ ' : '';
-    btn.textContent = `${icon}${c} ${count}`;
-    btn.onclick = () => { activeCat = c; render(); };
+    const label = `${icon}${c} ${count}`;
+    if (soldOut === null) {
+      btn.textContent = label;
+    } else {
+      btn.innerHTML = `<span class="cat-chip-label">${escapeHtml(label)}</span>` +
+        (soldOut ? '<span class="cat-badge closed">마감</span>' : '<span class="cat-badge open">주문가능</span>');
+    }
+    btn.onclick = () => { activeCat = c; activeCatIsAuto = false; render(); };
     el.appendChild(btn);
   });
 }
