@@ -4940,7 +4940,7 @@ function renderDates() {
 }
 
 // 카테고리 칩 표시 순서 (전체는 항상 맨 뒤)
-const CAT_ORDER = ['새벽과일', '공구', '상시주문 특가'];
+const CAT_ORDER = ['새벽과일', '상시주문 특가', '공구'];
 function getCatsInOrder(dateProducts) {
   const counts = {};
   dateProducts.forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
