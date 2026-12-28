@@ -1261,6 +1261,82 @@ body {
   font-weight: 800;
   cursor: pointer;
 }
+
+/* 주문 완료 화면에 함께 보여주는 지난 미수령 상품 안내 */
+.missed-card {
+  margin: 0 0 14px;
+  padding: 14px 14px 12px;
+  border-radius: 16px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+  text-align: left;
+}
+.missed-card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.4;
+  margin-bottom: 4px;
+  word-break: keep-all;
+}
+.missed-card-sub {
+  font-size: 12.5px;
+  color: var(--sub);
+  line-height: 1.45;
+  margin-bottom: 10px;
+  word-break: keep-all;
+}
+.missed-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 38vh;
+  overflow-y: auto;
+}
+.missed-day {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.missed-day-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 5px;
+}
+.missed-item-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.missed-item-line + .missed-item-line { margin-top: 2px; }
+.missed-item-name {
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.missed-item-qty {
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--sub);
+  flex-shrink: 0;
+}
+.missed-old-note {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--lock-bg);
+  color: var(--lock-fg);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
 </style>
 </head>
 <body>
@@ -1340,6 +1416,7 @@ body {
       <span>총 결제 금액</span>
       <span id="receipt-total" style="color:var(--accent);"></span>
     </div>
+    <div class="missed-card" id="receipt-missed-card" style="display:none; margin-bottom:0;"></div>
     <button class="again-btn" type="button" style="background:var(--accent-soft); color:var(--accent); border-color:var(--accent);" onclick="openLookupFromDone()">🔍 나의 주문 확인하기</button>
     <button class="again-btn" type="button" onclick="backToOrder()">← 돌아가기</button>
   </div>
@@ -1351,6 +1428,7 @@ body {
     <div class="soldout-emoji">🎉</div>
     <h2 class="soldout-title" id="done-title">주문해주셔서 감사합니다^^</h2>
     <div class="soldout-desc" id="done-desc" style="margin-bottom:16px;">주문이 정상적으로 접수되었어요.<br>수령 시간에 매장에서 뵙겠습니다!</div>
+    <div class="missed-card" id="done-missed-card" style="display:none;"></div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <button class="submit-btn" type="button" style="width:100%;" onclick="openLookupFromDone()">🔍 나의 주문 확인하기</button>
       <button class="soldout-ok" type="button" style="background:var(--fill); color:var(--text);" onclick="closeDoneModal()">영수증 확인</button>
@@ -5307,6 +5385,79 @@ function setPay(btn) {
   payMethod = btn.dataset.pay;
 }
 
+let missedReminderSeq = 0;
+
+function formatMissedPickupDate(ymd) {
+  const s = String(ymd || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s + 'T12:00:00Z');
+  if (isNaN(d.getTime())) return s;
+  const wds = ['일', '월', '화', '수', '목', '금', '토'];
+  const [, m, day] = s.split('-');
+  return `${Number(m)}/${Number(day)}(${wds[d.getUTCDay()]})`;
+}
+
+function clearMissedReminderCards() {
+  ['done-missed-card', 'receipt-missed-card'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+    }
+  });
+}
+
+function renderMissedReminderCard(target, entries) {
+  if (!target) return;
+  const valid = (Array.isArray(entries) ? entries : []).map(en => {
+    const date = String((en && en.date) || '').trim();
+    const items = (Array.isArray(en && en.items) ? en.items : [])
+      .map(it => ({
+        name: String((it && it.name) || '').trim(),
+        qty: Math.max(1, Number(it && it.qty) || 1)
+      }))
+      .filter(it => it.name);
+    return { date, old: !!(en && en.old), items };
+  }).filter(en => /^\d{4}-\d{2}-\d{2}$/.test(en.date) && en.items.length);
+
+  if (!valid.length) {
+    target.style.display = 'none';
+    target.innerHTML = '';
+    return;
+  }
+  valid.sort((a, b) => (a.date < b.date ? 1 : -1));
+  const hasOld = valid.some(en => en.old);
+  target.innerHTML = `
+    <div class="missed-card-title">📦 주문하시고 잊으신 상품이 있는 것 같아요~ 😊</div>
+    <div class="missed-card-sub">아직 찾아가지 않으신 주문이 있는지 확인해 주세요.</div>
+    <div class="missed-card-list">
+      ${valid.map(en => `
+        <div class="missed-day">
+          <div class="missed-day-title">📅 ${escapeHtml(formatMissedPickupDate(en.date))} 수령</div>
+          ${en.items.map(it => `<div class="missed-item-line"><span class="missed-item-name">• ${escapeHtml(it.name)}</span><span class="missed-item-qty">× ${it.qty}개</span></div>`).join('')}
+        </div>
+      `).join('')}
+    </div>
+    ${hasOld ? '<div class="missed-old-note">수령일이 다소 지난 상품은 매장 상황에 따라 이미 판매되었을 수 있으니 매장에 먼저 확인해 주세요!</div>' : ''}
+  `;
+  target.style.display = 'block';
+}
+
+function loadMissedReminder(name, phone) {
+  const seq = ++missedReminderSeq;
+  clearMissedReminderCards();
+  const url = `${API_URL}?action=missed&name=${encodeURIComponent(name)}&phone=${encodeURIComponent(phone)}&_=${Date.now()}`;
+  fetch(url, { cache: 'no-store' })
+    .then(r => r.json())
+    .then(data => {
+      if (seq !== missedReminderSeq) return;
+      const entries = (data && data.ok && Array.isArray(data.entries)) ? data.entries : [];
+      renderMissedReminderCard(document.getElementById('done-missed-card'), entries);
+      renderMissedReminderCard(document.getElementById('receipt-missed-card'), entries);
+    })
+    .catch(() => {});
+}
+
 function showReceipt(name, phone, note, items, serverTotal) {
   try {
     if (name) localStorage.setItem('minggu_buyer_name', name);
@@ -5348,6 +5499,7 @@ function showReceipt(name, phone, note, items, serverTotal) {
     `<div style="margin-top:10px;padding:10px;border-radius:10px;background:var(--fill,#f4f5f7);text-align:left;max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">${doneLines.join('')}</div>` +
     bankHtml;
   document.getElementById('done-modal').classList.add('open');
+  loadMissedReminder(name, phone);
 }
 
 function closeDoneModal() {
