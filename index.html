@@ -1271,6 +1271,40 @@ body {
   from { transform: scale(0.94); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
+/* 주문 완료 모달(감사 팝업) 오른쪽 위 닫기 버튼 */
+.done-modal-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  justify-content: center;
+}
+.done-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: soldoutPop 0.18s ease-out;
+}
+.done-close:active { background: var(--line); }
+.done-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .soldout-emoji {
   font-size: 44px;
   line-height: 1;
@@ -1540,15 +1574,18 @@ body {
 
 <!-- 주문 완료 감사 팝업 모달 -->
 <div class="soldout-backdrop" id="done-modal">
-  <div class="soldout-card" role="dialog" aria-modal="true" aria-labelledby="done-title">
-    <div class="soldout-emoji">🎉</div>
-    <h2 class="soldout-title" id="done-title">주문해주셔서 감사합니다^^</h2>
-    <div class="soldout-desc" id="done-desc" style="margin-bottom:16px;">주문이 정상적으로 접수되었어요.<br>수령 시간에 매장에서 뵙겠습니다!</div>
-    <div class="missed-card" id="done-missed-card" style="display:none;"></div>
-    <div style="display:flex; flex-direction:column; gap:8px;">
-      <button class="submit-btn" type="button" style="width:100%;" onclick="openLookupFromDone()">🔍 나의 주문 확인하기</button>
-      <button class="soldout-ok" type="button" style="background:var(--fill); color:var(--text);" onclick="closeDoneModal()">영수증 확인</button>
+  <div class="done-modal-wrap">
+    <div class="soldout-card" role="dialog" aria-modal="true" aria-labelledby="done-title">
+      <div class="soldout-emoji">🎉</div>
+      <h2 class="soldout-title" id="done-title">주문해주셔서 감사합니다^^</h2>
+      <div class="soldout-desc" id="done-desc" style="margin-bottom:16px;">주문이 정상적으로 접수되었어요.<br>수령 시간에 매장에서 뵙겠습니다!</div>
+      <div class="missed-card" id="done-missed-card" style="display:none;"></div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="submit-btn" type="button" style="width:100%;" onclick="openLookupFromDone()">🔍 나의 주문 확인하기</button>
+        <button class="soldout-ok" type="button" style="background:var(--fill); color:var(--text);" onclick="closeDoneModal()">영수증 확인</button>
+      </div>
     </div>
+    <button class="done-close" id="done-close-btn" type="button" onclick="closeDoneModal()" aria-label="닫기">✕</button>
   </div>
 </div>
 
