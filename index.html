@@ -727,23 +727,6 @@ body {
 .total-box .total-label { font-size: 12px; color: var(--sub); }
 .total-box .total-amount { font-size: 20px; font-weight: 800; color: var(--text); }
 .bottom-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.cart-btn {
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--fill);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-.cart-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .cart-badge {
   background: var(--accent);
   color: var(--on-accent);
@@ -863,6 +846,7 @@ body {
   z-index: 210;
   display: none;
   flex-direction: column;
+  align-items: flex-end;
   gap: 6px;
 }
 .scroll-fab-wrap.show {
@@ -880,8 +864,55 @@ body {
   font-weight: 800;
   cursor: pointer;
   backdrop-filter: blur(6px);
+  white-space: nowrap;
+  text-align: center;
 }
 .scroll-fab:active { transform: scale(0.96); }
+/* 우측 플로팅: 장바구니 · 주문하러가기 (하단 고정 바에서 이동) */
+.scroll-fab.fab-cart {
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.scroll-fab.fab-cart.is-empty {
+  border: 1px solid var(--line);
+  background: var(--fab-bg);
+  color: var(--sub);
+}
+.scroll-fab.fab-order {
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.30);
+}
+/* 카트·완료·조회·품절 안내 모달이 열려 있을 때는 플로팅 버튼을 숨긴다 */
+body:has(#cart-modal.open) .scroll-fab-wrap,
+body:has(#done-modal.open) .scroll-fab-wrap,
+body:has(#lookup-modal.open) .scroll-fab-wrap,
+body:has(#soldout-modal.open) .scroll-fab-wrap { display: none !important; }
+/* 주문자 정보 폼으로 이동했을 때 잠깐 강조 */
+.form-card.fab-flash { animation: fabFlash 1.1s ease-out; }
+@keyframes fabFlash {
+  0% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.50); }
+  100% { box-shadow: 0 0 0 10px rgba(29, 78, 216, 0); }
+}
+@media (max-width: 900px) {
+  .scroll-fab-wrap {
+    right: 8px;
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+  }
+  .scroll-fab {
+    padding: 5px 9px;
+    font-size: 11px;
+    line-height: 1.35;
+    box-shadow: 0 3px 9px rgba(0, 0, 0, 0.14);
+  }
+  .scroll-fab.fab-cart .cart-badge { font-size: 10px; padding: 1px 5px; }
+}
 .store-notice {
   background: var(--card);
   border: 1px solid var(--line);
@@ -1619,7 +1650,6 @@ body {
       <div class="total-amount" id="total-amount">0원</div>
     </div>
     <div class="bottom-actions">
-      <button class="cart-btn" id="cart-btn" type="button" disabled onclick="openCartModal()">🛒 장바구니</button>
       <button class="submit-btn" id="submit-btn" type="button" disabled onclick="submitOrder()">주문하기</button>
     </div>
   </div>
@@ -6201,10 +6231,11 @@ function render() {
 
   document.getElementById('total-count').textContent = totalQty > 0 ? (selUnits.size === 1 ? `${totalQty}${[...selUnits][0]} 선택됨` : `${totalQty}개 선택됨`) : '선택한 상품 없음';
   document.getElementById('total-amount').textContent = fmt(totalAmt);
-  const cartBtn = document.getElementById('cart-btn');
+  const cartBtn = document.getElementById('fab-cart');
   if (cartBtn) {
-    cartBtn.disabled = totalQty === 0;
+    cartBtn.classList.toggle('is-empty', totalQty === 0);
     cartBtn.innerHTML = totalQty > 0 ? `🛒 장바구니 <span class="cart-badge">${totalQty}</span>` : '🛒 장바구니';
+    cartBtn.setAttribute('aria-label', totalQty > 0 ? `장바구니 열기, ${totalQty}개 담김` : '장바구니 비어 있음');
   }
   if (document.getElementById('cart-modal').classList.contains('open')) {
     renderCartModal();
@@ -6489,6 +6520,8 @@ function scrollToBottom() {
   wrap.id = 'scroll-fab-wrap';
   wrap.className = 'scroll-fab-wrap show';
   wrap.innerHTML = `
+    <button type="button" class="scroll-fab fab-cart is-empty" id="fab-cart" onclick="onFabCart()" aria-label="장바구니 열기">🛒 장바구니</button>
+    <button type="button" class="scroll-fab fab-order" id="fab-order" onclick="goToOrderForm()">🛒 주문하러가기</button>
     <button type="button" class="scroll-fab" id="fab-top" onclick="scrollToTop()" style="display:none;">⤒ 맨위로</button>
     <button type="button" class="scroll-fab" id="fab-up" onclick="scrollUpStep()" style="display:none;">▲ 위로</button>
     <button type="button" class="scroll-fab" id="fab-bot" onclick="scrollToBottom()">⤓ 맨아래</button>
@@ -6498,16 +6531,78 @@ function scrollToBottom() {
     const box = getActiveScrollBox();
     const y = box ? box.scrollTop : window.scrollY;
     const maxY = box ? (box.scrollHeight - box.clientHeight) : (document.documentElement.scrollHeight - window.innerHeight);
-    document.getElementById('fab-top').style.display = y > 150 ? 'block' : 'none';
-    document.getElementById('fab-up').style.display = y > 150 ? 'block' : 'none';
-    document.getElementById('fab-bot').style.display = (maxY - y) > 150 ? 'block' : 'none';
+    const topBtn = document.getElementById('fab-top');
+    const upBtn = document.getElementById('fab-up');
+    const botBtn = document.getElementById('fab-bot');
+    if (!topBtn || !upBtn || !botBtn) return;
+    const compact = window.matchMedia('(max-width: 900px)').matches;
+    const nearBottom = (maxY - y) <= 150;
+    if (compact) {
+      // 좁은 화면: 스크롤 버튼은 한 번에 하나만 보여 우측 플로팅 영역을 얇게 유지
+      topBtn.style.display = (nearBottom && y > 150) ? 'block' : 'none';
+      upBtn.style.display = 'none';
+      botBtn.style.display = nearBottom ? 'none' : 'block';
+    } else {
+      topBtn.style.display = y > 150 ? 'block' : 'none';
+      upBtn.style.display = y > 150 ? 'block' : 'none';
+      botBtn.style.display = nearBottom ? 'none' : 'block';
+    }
   };
   window.updateFabs = updateFabs;
   window.addEventListener('scroll', updateFabs, { passive: true });
+  window.addEventListener('resize', updateFabs);
   const modalBox = document.querySelector('#detail-modal .modal-scroll');
   if (modalBox) modalBox.addEventListener('scroll', updateFabs, { passive: true });
   setTimeout(updateFabs, 300);
 })();
+
+function getCartQtyTotal() {
+  let n = 0;
+  PRODUCTS.forEach(p => p.options.forEach(o => {
+    if (hiddenMap[o.id]) return; // 판매대기(OFF) 옵션 제외
+    n += cart[o.id] || 0;
+  }));
+  return n;
+}
+
+// 우측 플로팅 🛒 장바구니 버튼
+function onFabCart() {
+  if (getCartQtyTotal() === 0) {
+    showToast('아직 담은 상품이 없어요. 상품을 골라 담아주세요');
+    return;
+  }
+  if (document.getElementById('detail-modal').classList.contains('open')) closeDetail();
+  openCartModal();
+}
+
+// 우측 플로팅 🛒 주문하러가기 버튼: 주문자 정보(주문 폼)로 이동
+function goToOrderForm() {
+  const receipt = document.getElementById('receipt-view');
+  if (receipt && receipt.style.display === 'flex') backToOrder();
+  if (document.getElementById('detail-modal').classList.contains('open')) closeDetail();
+  if (document.getElementById('cart-modal').classList.contains('open')) closeCartModal();
+  const qty = getCartQtyTotal();
+  const nameInput = document.getElementById('buyer-name');
+  const phoneInput = document.getElementById('buyer-phone');
+  const formCard = document.querySelector('#order-view .form-card');
+  if (!nameInput) return;
+  nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (formCard) {
+    formCard.classList.remove('fab-flash');
+    void formCard.offsetWidth;
+    formCard.classList.add('fab-flash');
+  }
+  window.setTimeout(() => {
+    if (qty > 0) {
+      if (!nameInput.value.trim()) nameInput.focus({ preventScroll: true });
+      else if (phoneInput && !phoneInput.value.trim()) phoneInput.focus({ preventScroll: true });
+      else showToast('주문자 정보 확인 후 ‘주문하기’를 눌러주세요');
+    } else {
+      showToast('아직 담은 상품이 없어요 · 위에서 상품을 골라 담아주세요');
+    }
+  }, 350);
+  if (window.updateFabs) window.updateFabs();
+}
 
 let chickenFlavorOpen = false;
 let chickenCustom = { orig: 0, pepper: 0, bbq: 0 };
