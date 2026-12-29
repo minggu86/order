@@ -594,6 +594,25 @@ body {
   0%, 100% { box-shadow: 0 0 0 0 var(--low-ring), 0 2px 8px var(--low-ring); }
   50% { box-shadow: 0 0 0 3px transparent, 0 3px 10px var(--low-ring); }
 }
+/* 공유 재고(다팩 묶음) 풀별 총 잔여 안내 */
+.pool-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 -2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px dashed var(--accent);
+  line-height: 1.35;
+}
+.pool-head strong {
+  color: var(--accent);
+  font-weight: 900;
+}
 
 .stepper {
   display: flex;
@@ -4541,55 +4560,6 @@ const PRODUCTS = [
     ]
   },
   {
-    "id": "d26_2_bangane",
-    "date": "12/29 (화)",
-    "category": "상시주문 특가",
-    "title": "방가네 수제 가마솥 설렁탕 & 나주곰탕 🍲",
-    "badge": "‼ 방가네 수제 가마솥 설렁탕 & 나주곰탕 ‼",
-    "img": "images/26-2-42-seolleongtang.jpg",
-    "desc": "🍲 방가네 수제 가마솥 설렁탕 & 나주곰탕\n📦 1팩 600g\n💥 1팩 4,500원\n💥 2팩 7,900원\n❤️ 설렁탕 + 나주곰탕 교차 선택 가능!\n\n회원님들~!! 잘 나가는 방가네 인기 상품 두 가지를 한꺼번에 준비했습니다~ㅎㅎ\n뽀얗고 진~한 설렁탕이냐! 맑고 깊은 감칠맛의 나주곰탕이냐!\n하나 두개씩 골라 담으시면 되죠~🤣",
-    "gallery": [
-      {
-        "src": "images/26-2-42-seolleongtang.jpg",
-        "cap": "🍲 방가네 수제 가마솥 설렁탕 (1팩 · 600g) — 4,500원 / 2팩 7,900원"
-      },
-      {
-        "src": "images/26-2-42-seolleongtang-2.jpg",
-        "cap": "🍲 방가네 수제 가마솥 나주곰탕 (1팩 · 600g) — 4,500원 / 2팩 7,900원"
-      }
-    ],
-    "options": [
-      {
-        "id": "d26_2_seolleongtang_1",
-        "label": "설렁탕 1팩 (600g)",
-        "price": 4500,
-        "stock": 1,
-        "unit": "팩"
-      },
-      {
-        "id": "d26_2_seolleongtang_2",
-        "label": "설렁탕 2팩 (600g × 2)",
-        "price": 7900,
-        "stock": 0,
-        "unit": "세트"
-      },
-      {
-        "id": "d26_2_najugomtang_1",
-        "label": "나주곰탕 1팩 (600g)",
-        "price": 4500,
-        "stock": 1,
-        "unit": "팩"
-      },
-      {
-        "id": "d26_2_najugomtang_2",
-        "label": "나주곰탕 2팩 (600g × 2)",
-        "price": 7900,
-        "stock": 0,
-        "unit": "세트"
-      }
-    ]
-  },
-  {
     "id": "d26_2_makchang",
     "date": "12/29 (화)",
     "category": "상시주문 특가",
@@ -5189,6 +5159,10 @@ const PRODUCTS = [
 let hiddenMap = {};
 let featuredMap = {};
 let stocksLoaded = false;
+// 공유 재고(다팩 묶음): poolKey -> { key, remain(총 원물 수량), unit, members:[{optionId, packSize}] }
+let poolMap = {};
+// optionId -> { key, pack }
+let optionPool = {};
 
 function getTodayKstYmd() {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -5264,6 +5238,116 @@ function findOption(optionId) {
   return null;
 }
 
+// ---------- 공유 재고(다팩 묶음) ----------
+// 서버 응답의 stockDetails(옵션별 poolKey/packSize/poolRemain/poolUnit)와 pools(풀 총량)를 읽어 구성한다
+function setPoolData(data) {
+  const pools = {};
+  const details = (data && Array.isArray(data.stockDetails)) ? data.stockDetails : [];
+  details.forEach(st => {
+    if (!st || !st.poolKey) return;
+    const k = st.poolKey;
+    if (!pools[k]) pools[k] = { key: k, remain: 0, unit: st.poolUnit || '', members: [] };
+    pools[k].members.push({ optionId: st.optionId, packSize: Math.max(1, Number(st.packSize) || 1) });
+    if (st.poolRemain !== undefined && st.poolRemain !== null && !isNaN(Number(st.poolRemain))) {
+      pools[k].remain = Math.max(0, Number(st.poolRemain));
+    }
+  });
+  if (data && data.pools && typeof data.pools === 'object') {
+    Object.keys(data.pools).forEach(k => {
+      const src = data.pools[k];
+      if (src && pools[k] && src.remain !== undefined && src.remain !== null && !isNaN(Number(src.remain))) {
+        pools[k].remain = Math.max(0, Number(src.remain));
+      }
+    });
+  }
+  poolMap = pools;
+  optionPool = {};
+  Object.keys(pools).forEach(k => pools[k].members.forEach(m => { optionPool[m.optionId] = { key: k, pack: m.packSize }; }));
+}
+
+// 주문/취소/재고 변경 응답의 pools(풀 총량)만 갱신
+function applyPools(poolsPayload) {
+  if (!poolsPayload || typeof poolsPayload !== 'object') return;
+  Object.keys(poolsPayload).forEach(k => {
+    const src = poolsPayload[k];
+    if (!src || !poolMap[k]) return;
+    if (src.remain !== undefined && src.remain !== null && !isNaN(Number(src.remain))) {
+      poolMap[k].remain = Math.max(0, Number(src.remain));
+    }
+  });
+}
+
+function getOptPool(o) {
+  return o ? (optionPool[o.id] || null) : null;
+}
+
+// 공유 풀 옵션의 표시 단위: '반박스'처럼 풀 단위가 옵션명에 들어 있으면 그 단위를 쓰고, 아니면 옵션 단위(팩/세트/개)
+function getPoolOptUnit(o, op) {
+  const pm = op ? poolMap[op.key] : null;
+  const pu = (pm && pm.unit) || '';
+  const label = String((o && o.label) || '');
+  if (pu && pu !== '개' && pu !== '팩' && label.indexOf(pu) >= 0) return pu;
+  return getOptUnit(o);
+}
+
+// 장바구니에 담긴 수량(옵션 수량 x 팩 수)의 풀 합계
+function poolUsedUnits(key) {
+  const pm = poolMap[key];
+  if (!pm) return 0;
+  let used = 0;
+  pm.members.forEach(m => { used += (cart[m.optionId] || 0) * m.packSize; });
+  return used;
+}
+
+// 장바구니에 담긴 수량을 뺀 공유 풀의 남은 원물 수량
+function poolLeftUnits(key) {
+  const pm = poolMap[key];
+  if (!pm) return 0;
+  return Math.max(0, pm.remain - poolUsedUnits(key));
+}
+
+function getProductPoolKeys(p, opts) {
+  const list = opts || (p ? getVisibleOptions(p) : []);
+  const keys = [];
+  list.forEach(o => { const op = optionPool[o.id]; if (op && keys.indexOf(op.key) < 0) keys.push(op.key); });
+  return keys;
+}
+
+// 여러 풀을 한 카드에 담은 상품(예: 김치만두·갈비만두)에서 풀 이름 표시용 (옵션명 공통 앞부분의 첫 단어)
+function getPoolShortName(p, key) {
+  const pm = poolMap[key];
+  const labels = (pm ? pm.members : []).map(m => {
+    const found = findOption(m.optionId);
+    return found ? String(found.o.label || '') : '';
+  }).filter(Boolean);
+  if (!labels.length) return p ? p.title : key;
+  let pre = labels[0];
+  labels.slice(1).forEach(l => {
+    let n = 0;
+    while (n < pre.length && n < l.length && pre[n] === l[n]) n++;
+    pre = pre.slice(0, n);
+  });
+  pre = pre.trim();
+  if (!pre) return p ? p.title : key;
+  const first = pre.split(/\s+/)[0];
+  return first.length >= 2 ? first : pre;
+}
+
+// 장바구니가 공유 풀 총량을 넘지 않도록 맞춘다 (재고가 줄었을 때 호출)
+function clampCartToPools() {
+  Object.keys(poolMap).forEach(k => {
+    const pm = poolMap[k];
+    const used = poolUsedUnits(k);
+    if (used <= pm.remain) return;
+    for (let i = pm.members.length - 1; i >= 0; i--) {
+      const m = pm.members[i];
+      let q = cart[m.optionId] || 0;
+      while (q > 0 && poolUsedUnits(k) > pm.remain) { q--; cart[m.optionId] = q; }
+      if (poolUsedUnits(k) <= pm.remain) break;
+    }
+  });
+}
+
 // 서버에서 받은 최신 재고를 반영하고, 선택 수량이 재고를 넘지 않게 맞춘다
 function applyStocks(serverStocks, rerender) {
   if (!serverStocks || typeof serverStocks !== 'object') return false;
@@ -5277,8 +5361,10 @@ function applyStocks(serverStocks, rerender) {
     }
   }));
   PRODUCTS.forEach(p => p.options.forEach(o => {
+    if (optionPool[o.id]) return; // 공유 풀 옵션은 풀 총량 기준으로 아래에서 맞춘다
     if ((cart[o.id] || 0) > (stocks[o.id] || 0)) cart[o.id] = Math.max(0, stocks[o.id] || 0);
   }));
+  clampCartToPools();
   try { localStorage.setItem('minggu_stocks_v3', JSON.stringify(stocks)); } catch (e) {}
   if (rerender !== false) render();
   return changed;
@@ -5310,9 +5396,15 @@ function getVisibleProductsForDate(dateId) {
 
 function isProductSoldout(p) {
   const opts = getVisibleOptions(p);
-  let total = 0;
-  opts.forEach(o => { total += (stocks[o.id] ?? o.stock); });
-  return total === 0;
+  // 공유 풀 상품은 '총 원물 재고로 그 옵션을 만들 수 있는지'로 판정한다
+  return !opts.some(o => {
+    const op = optionPool[o.id];
+    if (op) {
+      const pm = poolMap[op.key];
+      return pm ? Math.floor(pm.remain / op.pack) > 0 : false;
+    }
+    return (stocks[o.id] ?? o.stock) > 0;
+  });
 }
 
 // 강추 배지: 시트(J열 featured)가 기준이고, 시트 응답 전에는 기존 hot 값으로 대체
@@ -5330,6 +5422,7 @@ function loadStocks() {
         if (data.featured) featuredMap = data.featured;
         stocksLoaded = true;
         window._stockDetails = Array.isArray(data.stockDetails) ? data.stockDetails : [];
+        setPoolData(data);
         Object.keys(hiddenMap).forEach(id => {
           if (hiddenMap[id] && cart[id]) delete cart[id];
         });
@@ -5443,7 +5536,14 @@ const CAT_ORDER = ['새벽과일', '상시주문 특가', '공구'];
 // 카테고리의 (숨김 제외) 모든 옵션 재고가 0이면 그 카테고리는 전부 마감·품절된 것
 // (openAfter 잠금 여부와 무관하게 재고가 1개 이상 남은 옵션이 있으면 주문 가능한 카테고리로 본다)
 function isCategorySoldOut(catProducts) {
-  return !catProducts.some(p => getVisibleOptions(p).some(o => (stocks[o.id] ?? o.stock) > 0));
+  return !catProducts.some(p => getVisibleOptions(p).some(o => {
+    const op = optionPool[o.id];
+    if (op) {
+      const pm = poolMap[op.key];
+      return pm ? Math.floor(pm.remain / op.pack) > 0 : false;
+    }
+    return (stocks[o.id] ?? o.stock) > 0;
+  }));
 }
 function getCatsInOrder(dateProducts) {
   const byCat = {};
@@ -5568,7 +5668,14 @@ function render() {
     if (q > 0) selUnits.add(getOptUnit(o));
   }));
 
-  const prodRemTotal = p => getVisibleOptions(p).reduce((s, o) => s + Math.max(0, (stocks[o.id] ?? o.stock) - (cart[o.id] || 0)), 0);
+  const prodRemTotal = p => {
+    const opts = getVisibleOptions(p);
+    const keys = getProductPoolKeys(p, opts);
+    let t = 0;
+    opts.forEach(o => { if (!optionPool[o.id]) t += Math.max(0, (stocks[o.id] ?? o.stock) - (cart[o.id] || 0)); });
+    keys.forEach(k => { t += poolLeftUnits(k); });
+    return t;
+  };
   const prodMinPrice = p => Math.min(...getVisibleOptions(p).map(o => o.price));
   const visible = ((isSearching || activeCat === '전체') ? dateProducts : dateProducts.filter(p => p.category === activeCat)).slice().sort((a, b) => {
     const aSold = isProductSoldout(a) ? 1 : 0;
@@ -5590,21 +5697,42 @@ function render() {
     const locked = isOpenLocked(p);
     const isPendingProd = PREVIEW_MODE && hasPendingOption(p);
     const pendingAll = PREVIEW_MODE && isProductPending(p);
+    const poolKeys = getProductPoolKeys(p, visibleOpts);
+    const pooledAll = poolKeys.length > 0 && visibleOpts.every(o => !!optionPool[o.id]);
     let prodRemain = 0;
-    let prodAvailTotal = 0;
     let prodSelected = false;
+    let anyOrderable = false;
     visibleOpts.forEach(o => {
       const q = cart[o.id] || 0;
-      const avail = stocks[o.id] ?? o.stock;
-      prodAvailTotal += avail;
-      prodRemain += Math.max(0, avail - q);
       if (q > 0) prodSelected = true;
+      if (optionPool[o.id]) return; // 공유 풀 옵션은 풀 총량으로 한 번만 센다
+      const avail = stocks[o.id] ?? o.stock;
+      if (avail > 0) anyOrderable = true;
+      prodRemain += Math.max(0, avail - q);
     });
-    const isCardSoldout = pendingAll ? false : prodAvailTotal === 0;
+    poolKeys.forEach(k => {
+      const pm = poolMap[k];
+      prodRemain += poolLeftUnits(k);
+      if (pm && visibleOpts.some(o => { const op = optionPool[o.id]; return op && op.key === k && Math.floor(pm.remain / op.pack) > 0; })) anyOrderable = true;
+    });
+    const isCardSoldout = pendingAll ? false : !anyOrderable;
     const isPreorder = !!p.preorder && visibleOpts.every(o => (stocks[o.id] ?? o.stock) >= 500);
     const unitSet = [...new Set(visibleOpts.map(getOptUnit))];
     const isLowStock = !isCardSoldout && !isPreorder && !pendingAll && prodRemain > 0 && prodRemain <= 5;
-    const remainNumText = unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`;
+    // 공유 재고(다팩 묶음) 상품은 카드 상단에 '총 원물 수량'을 보여준다
+    let poolTotalText = '';
+    let lowUnit = unitSet.length === 1 ? unitSet[0] : '개';
+    if (pooledAll && poolKeys.length === 1) {
+      const pm = poolMap[poolKeys[0]];
+      lowUnit = (pm && pm.unit) || unitSet[0] || '개';
+      poolTotalText = `총 ${poolLeftUnits(poolKeys[0])}${lowUnit} 남았어요!`;
+    } else if (pooledAll && poolKeys.length > 1) {
+      const units = poolKeys.map(k => (poolMap[k] && poolMap[k].unit) || '개');
+      const sameUnit = units.every(u => u === units[0]);
+      lowUnit = sameUnit ? units[0] : '개';
+      poolTotalText = `총 ${prodRemain}${sameUnit ? units[0] : '개'} 남았어요!`;
+    }
+    const remainNumText = poolTotalText || (unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`);
     const remainText = pendingAll
       ? '판매대기(OFF) 중인 상품이에요 — 일반 손님 화면에는 보이지 않아요'
       : (isCardSoldout
@@ -5612,16 +5740,20 @@ function render() {
         : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (isLowStock ? `<span class="remain-low">${remainNumText}</span>` : remainNumText)));
     const pendingPill = isPendingProd ? '<span class="pending-pill">⏸️ 판매대기 (OFF)</span>' : '';
     const lockBadge = (locked && !pendingAll) ? `<span class="lock-badge">⏰ ${lockTimeLabel(p)} 이후 주문 가능</span>` : '';
-    const lowPill = isLowStock ? `<span class="pill-low">🔥 ${prodRemain}${unitSet.length === 1 ? unitSet[0] : '개'} 남음!</span>` : '';
+    const lowPill = isLowStock ? `<span class="pill-low">🔥 ${prodRemain}${lowUnit} 남음!</span>` : '';
     const fastPill = (!isCardSoldout && !pendingAll && (p.badge || '').includes('월요일 아침 7시 마감')) ? `<span class="pill-fast-deadline">⏰ 월 아침 7시 마감</span>` : '';
 
     const card = document.createElement('div');
     card.id = 'prod-' + p.id;
     card.className = 'product-card' + (prodSelected ? ' has-selected' : '') + (isCardSoldout ? ' is-soldout' : '') + (locked ? ' is-locked' : '') + (isPendingProd ? ' has-pending' : '');
-    let optsHtml = visibleOpts.map(o => {
+    let lastPoolHead = '';
+    // 공유 풀이 여럿인 상품은 풀별로 옵션을 모아 보여준다 (예: 김치만두 1팩·2팩 → 갈비만두 1팩·2팩)
+    const displayOpts = (poolKeys.length > 1 && pooledAll)
+      ? [...visibleOpts].sort((a, b) => poolKeys.indexOf(optionPool[a.id].key) - poolKeys.indexOf(optionPool[b.id].key))
+      : visibleOpts;
+    let optsHtml = displayOpts.map(o => {
       const q = cart[o.id] || 0;
-      const avail = stocks[o.id] ?? o.stock;
-      const rem = Math.max(0, avail - q);
+      const op = optionPool[o.id];
       const isOptPending = PREVIEW_MODE && isOptionPending(o);
       if (isOptPending) {
         return `
@@ -5637,11 +5769,45 @@ function render() {
         </div>
       `;
       }
+      const unit = o.id === 'g1226_2780_1' ? '세트' : getOptUnit(o);
+      let poolHead = '';
+      if (op && poolKeys.length > 1 && lastPoolHead !== op.key) {
+        lastPoolHead = op.key;
+        const pm = poolMap[op.key];
+        poolHead = `<div class="pool-head">📦 ${escapeHtml(getPoolShortName(p, op.key))} 총 <strong>${poolLeftUnits(op.key)}${escapeHtml((pm && pm.unit) || unit)}</strong> 남음</div>`;
+      }
+      if (op) {
+        // 공유 재고(다팩 묶음): 총 원물 재고에서 이 옵션의 팩 수(pack)로 나눈 만큼 주문 가능
+        const cap = Math.floor(poolLeftUnits(op.key) / op.pack);
+        const isPoolOut = cap <= 0;
+        const punit = getPoolOptUnit(o, op);
+        return poolHead + `
+        <div class="opt-row ${q > 0 ? 'selected' : ''} ${isPoolOut ? 'is-soldout' : ''} ${locked ? 'is-locked' : ''}">
+          <div class="opt-info">
+            <div class="opt-name">${o.label}</div>
+            <div class="opt-sub">
+              <span class="opt-price">${fmt(o.price)}</span>
+              ${isPoolOut
+                ? '<span class="opt-stock out">마감/품절</span>'
+                : (cap <= 5
+                  ? `<span class="opt-stock low">🔥 ${cap}${punit} 주문가능</span>`
+                  : `<span class="opt-stock">주문가능 · 최대 ${cap}${punit}</span>`)}
+            </div>
+          </div>
+          <div class="stepper">
+            <button class="step-btn" type="button" ${q <= 0 || locked ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
+            <div class="step-qty">${q}${punit}</div>
+            <button class="step-btn" type="button" ${isPoolOut || locked ? 'disabled' : ''} onclick="chg('${o.id}', 1)">+</button>
+          </div>
+        </div>
+      `;
+      }
+      const avail = stocks[o.id] ?? o.stock;
+      const rem = Math.max(0, avail - q);
       const isOptSoldout = avail === 0;
       const isOptPreorder = !!(isPreorder || o.preorder) && avail >= 500;
-      const unit = o.id === 'g1226_2780_1' ? '세트' : getOptUnit(o);
       const stepOff = locked || isOptSoldout || o.id === 'g1226_2780_1';
-      return `
+      return poolHead + `
         <div class="opt-row ${q > 0 ? 'selected' : ''} ${isOptSoldout ? 'is-soldout' : ''} ${locked ? 'is-locked' : ''}">
           <div class="opt-info">
             <div class="opt-name">${o.label}</div>
@@ -5718,7 +5884,16 @@ function openDetail(prodId) {
   const prices = p.options.map(o => o.price);
   const minP = Math.min(...prices), maxP = Math.max(...prices);
   document.getElementById('modal-price-range').textContent = minP === maxP ? fmt(minP) : `${fmt(minP)} ~ ${fmt(maxP)}`;
-  document.getElementById('modal-date').textContent = `수령일: ${p.date} · 야당동 매장 방문 수령`;
+  let modalPoolText = '';
+  const modalOpts = getVisibleOptions(p);
+  const modalPoolKeys = getProductPoolKeys(p, modalOpts);
+  if (modalPoolKeys.length === 1 && modalOpts.every(o => !!optionPool[o.id])) {
+    const pm = poolMap[modalPoolKeys[0]];
+    modalPoolText = ` · 📦 총 ${poolLeftUnits(modalPoolKeys[0])}${(pm && pm.unit) || '개'} 남았어요!`;
+  } else if (modalPoolKeys.length > 1) {
+    modalPoolText = ' · 📦 ' + modalPoolKeys.map(k => `${getPoolShortName(p, k)} ${poolLeftUnits(k)}${(poolMap[k] && poolMap[k].unit) || '개'}`).join(' / ');
+  }
+  document.getElementById('modal-date').textContent = `수령일: ${p.date} · 야당동 매장 방문 수령` + modalPoolText;
   document.getElementById('modal-desc').textContent = p.desc || '';
 
   const locked = isOpenLocked(p);
@@ -5788,9 +5963,19 @@ function chg(id, delta) {
   if (!found || isOpenLocked(found.p)) return;
   if (hiddenMap[id]) { showToast('⏸️ 판매대기 (OFF) 상품은 주문할 수 없어요'); return; }
   const cur = cart[id] || 0;
-  const avail = stocks[id] ?? 0;
   const next = cur + delta;
-  if (next < 0 || next > avail) return;
+  if (next < 0) return;
+  const op = optionPool[id];
+  if (op) {
+    // 공유 재고: 같은 풀(1팩+2팩 등)의 장바구니 합산이 총 원물 수량을 넘지 않도록 막는다
+    if (delta > 0 && poolLeftUnits(op.key) < op.pack) {
+      showToast(`총 재고가 부족해 더 담을 수 없어요 (${(poolMap[op.key] && poolMap[op.key].unit) || '개'} 기준)`);
+      return;
+    }
+  } else {
+    const avail = stocks[id] ?? 0;
+    if (next > avail) return;
+  }
   if (delta > 0) showToast(`✓ ${found.p.title} 담김`);
   cart[id] = next;
   render();
@@ -6081,6 +6266,21 @@ function submitOrder() {
     }
     note = note ? `[닭가슴살: ${flText}] ${note}` : `[닭가슴살: ${flText}]`;
   }
+  // 공유 재고(다팩 묶음) 합산 검증: 같은 풀의 옵션을 합쳐 총 원물 수량을 넘지 않는지
+  const poolNeedCheck = {};
+  Object.keys(cart).forEach(id => {
+    const q = cart[id] || 0;
+    const op = optionPool[id];
+    if (q > 0 && op) poolNeedCheck[op.key] = (poolNeedCheck[op.key] || 0) + q * op.pack;
+  });
+  for (const pk of Object.keys(poolNeedCheck)) {
+    const pm = poolMap[pk];
+    if (pm && poolNeedCheck[pk] > pm.remain) {
+      err.textContent = `공유 재고가 부족해요! (총 ${pm.remain}${pm.unit || '개'} 남음)`;
+      err.style.display = 'block';
+      return;
+    }
+  }
   err.style.display = 'none';
 
   const items = [];
@@ -6111,6 +6311,7 @@ function submitOrder() {
       submitting = false;
       if (data && data.ok) {
         // 주문 성공: 최신 재고 반영 후 영수증 표시
+        if (data.pools) applyPools(data.pools);
         if (data.stocks) applyStocks(data.stocks, false);
         items.forEach(it => { cart[it.optionId] = 0; });
         try { localStorage.setItem('minggu_stocks_v3', JSON.stringify(stocks)); } catch (e) {}
@@ -6118,6 +6319,7 @@ function submitOrder() {
         showReceipt(name, phone, note, items, data.total);
       } else if (data && data.reason === 'OUT_OF_STOCK') {
         // 재고 소진: 최신 재고로 즉시 갱신하고 안내 팝업 표시
+        if (data.pools) applyPools(data.pools);
         if (data.stocks) applyStocks(data.stocks);
         else render();
         showSoldOutModal(data.soldOutItems || []);
@@ -6309,6 +6511,8 @@ function renderCartModal() {
     const itemsHtml = g.items.map(({ p, o, q }) => {
       const unit = getOptUnit(o);
       const avail = stocks[o.id] ?? o.stock;
+      const cop = optionPool[o.id];
+      const canAddMore = cop ? (poolLeftUnits(cop.key) >= cop.pack) : (q < avail);
       return `
         <div class="cart-item">
           <div class="cart-item-info">
@@ -6319,7 +6523,7 @@ function renderCartModal() {
             <div class="stepper">
               <button type="button" onclick="chg('${o.id}',-1)">−</button>
               <div class="qty">${q}${unit}</div>
-              <button type="button" ${q >= avail ? 'disabled' : ''} onclick="chg('${o.id}',1)">+</button>
+              <button type="button" ${canAddMore ? '' : 'disabled'} onclick="chg('${o.id}',1)">+</button>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <strong style="font-size:13px;">${fmt(q * o.price)}</strong>
