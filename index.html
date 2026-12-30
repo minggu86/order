@@ -1780,8 +1780,9 @@ const EVENTS = [
 // 📌 최신 업로드 상품 배치 규칙 (2026-12-29 사장님 지시: "최신으로 주문서 업로드 한건은 가장 위로")
 //  1) 새로 올린 상품은 그 날짜·카테고리 블록의 맨 앞에 둔다.
 //  2) 상품에 "uploadedAt": "YYYY-MM-DDTHH:MM:SS+09:00" (주문서에 올린 시각)을 넣는다.
-//  3) 기본순 정렬은 [주문가능 먼저] → [판매가능 그룹 안에서 uploadedAt 최신순] → [🔥강추] → [배열 순서].
+//  3) 기본순 정렬은 [주문가능 먼저] → [판매가능 그룹 안에서 pinned:true 최상단 고정] → [uploadedAt 최신순] → [🔥강추] → [배열 순서].
 //     → 최신 업로드 상품이 강추 상품보다도 위에 온다. 품절·마감 상품은 기존대로 맨 아래.
+//  4) "pinned": true 상품(예: 프리미엄 난각번호 1번 목초 유정란)은 기본순에서 항상 판매가능 그룹의 1번째(최상단)에 고정된다. (2026-12-30 김미정 님 요청)
 const PRODUCTS = [
   {
     "id": "d26_busa",
@@ -3970,6 +3971,7 @@ const PRODUCTS = [
     "id": "d29_2_egg",
     "date": "12/30 (수)",
     "category": "공구 상시특가",
+    "pinned": true,
     "title": "프리미엄 난각번호 1번 목초 유정란 🥚",
     "badge": "‼ 난각번호 1번! 프리미엄 목초 유정란 20판 한정 ‼",
     "img": "images/d29-2-00-egg.jpg",
@@ -6093,6 +6095,12 @@ function render() {
       const aUrg = a.preorder ? 9999 : prodRemTotal(a);
       const bUrg = b.preorder ? 9999 : prodRemTotal(b);
       if (aUrg !== bUrg) return aUrg - bUrg;
+    }
+    // 최상단 고정(기본순): pinned:true 상품은 업로드 시각과 무관하게 판매가능 그룹의 맨 위(1번째) — 새로 이월된 공구 잔여 품목보다 항상 위
+    if (activeSort === 'default') {
+      const aPin = a.pinned === true ? 0 : 1;
+      const bPin = b.pinned === true ? 0 : 1;
+      if (aPin !== bPin) return aPin - bPin;
     }
     // 최신 업로드 규칙(기본순): uploadedAt이 있는 상품은 판매가능 그룹 맨 위, 최신 시각 순으로 (강추보다 우선)
     const aUp = a.uploadedAt || '';
