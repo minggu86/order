@@ -52,6 +52,11 @@
   --pending-line: #78350F;
   --pending-soft: #FFF4E5;
   --pending-soft-line: #C2410C;
+  --gonggu-bg: #FFF7E6;
+  --gonggu-line: #E8B04B;
+  --gonggu-accent: #92400E;
+  --gonggu-badge-bg: #B45309;
+  --gonggu-badge-fg: #FFFFFF;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -101,6 +106,11 @@
     --pending-line: #F59E0B;
     --pending-soft: rgba(252, 211, 77, 0.16);
     --pending-soft-line: #FCD34D;
+    --gonggu-bg: rgba(251, 191, 36, 0.14);
+    --gonggu-line: rgba(251, 191, 36, 0.55);
+    --gonggu-accent: #FDE68A;
+    --gonggu-badge-bg: #FCD34D;
+    --gonggu-badge-fg: #2A1A00;
   }
 }
 * { box-sizing: border-box; }
@@ -902,6 +912,43 @@ body {
   gap: 8px;
   flex-wrap: wrap;
 }
+/* 📦 오늘 공구 도착 안내 — 상단 공지 카드 맨 위 강조 박스 (라이트·다크 모두 4.5:1 이상 대비) */
+.store-notice-gonggu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 8px 11px 9px;
+  border-radius: 10px;
+  background: var(--gonggu-bg);
+  border: 1px solid var(--gonggu-line);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+.gonggu-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--gonggu-badge-bg);
+  color: var(--gonggu-badge-fg);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.gonggu-msg {
+  width: 100%;
+}
+.gonggu-msg strong {
+  color: var(--gonggu-accent);
+  font-weight: 900;
+}
 .copy-acct-btn {
   border: 1px solid var(--accent);
   background: var(--accent-warm);
@@ -1501,6 +1548,10 @@ body {
 
   <div id="order-view">
     <div class="store-notice">
+      <div class="store-notice-gonggu">
+        <span class="gonggu-badge">📦 오늘 공구</span>
+        <span class="gonggu-msg">상품은 <strong>도착 공지글 확인 후</strong> 수령하러 오세요</span>
+      </div>
       <div class="store-notice-row">
         <span>📢 <strong>동절기 영업시간</strong> (12/28 월~): <strong>10:00 ~ 20:00</strong> · 일요일 정기휴무</span>
       </div>
