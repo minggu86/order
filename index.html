@@ -44,6 +44,25 @@
   --catbadge-closed-bg: #E5E7EB;
   --catbadge-closed-fg: #374151;
   --catbadge-closed-line: #C9CFD8;
+  /* 새벽특가 진행중 배지(🍑) — 라이트·다크 모두 글자 대비 4.5:1 이상 */
+  --dawn-live-bg-a: #C2410C;
+  --dawn-live-bg-b: #9A3412;
+  --dawn-live-fg: #FFFFFF;
+  --dawn-live-line: #7C2D12;
+  --dawn-live-ring: rgba(194, 65, 12, 0.28);
+  /* 검색 결과 카테고리 구분 배지 */
+  --cat-tag-fruit-bg: #E0EAFF;
+  --cat-tag-fruit-fg: #1E3A8A;
+  --cat-tag-fruit-line: #A8C5FF;
+  --cat-tag-gonggu-bg: #E9EBFE;
+  --cat-tag-gonggu-fg: #3730A3;
+  --cat-tag-gonggu-line: #B4B8F8;
+  --cat-tag-pre-bg: #EDE9FE;
+  --cat-tag-pre-fg: #5B21B6;
+  --cat-tag-pre-line: #C4B5FD;
+  --cat-tag-dawn-bg: #FFEDD5;
+  --cat-tag-dawn-fg: #9A3412;
+  --cat-tag-dawn-line: #FDBA74;
   --preview-bg: #7C2D12;
   --preview-fg: #FFFFFF;
   --preview-line: #431407;
@@ -98,6 +117,23 @@
     --catbadge-closed-bg: #2E3440;
     --catbadge-closed-fg: #C9D1DC;
     --catbadge-closed-line: #3E4757;
+    --dawn-live-bg-a: #FDBA74;
+    --dawn-live-bg-b: #FB923C;
+    --dawn-live-fg: #2A1200;
+    --dawn-live-line: #F59E0B;
+    --dawn-live-ring: rgba(253, 186, 116, 0.30);
+    --cat-tag-fruit-bg: rgba(96, 165, 250, 0.20);
+    --cat-tag-fruit-fg: #BFDBFE;
+    --cat-tag-fruit-line: rgba(96, 165, 250, 0.45);
+    --cat-tag-gonggu-bg: rgba(129, 140, 248, 0.22);
+    --cat-tag-gonggu-fg: #C7D2FE;
+    --cat-tag-gonggu-line: rgba(129, 140, 248, 0.50);
+    --cat-tag-pre-bg: rgba(196, 181, 253, 0.20);
+    --cat-tag-pre-fg: #DDD6FE;
+    --cat-tag-pre-line: rgba(196, 181, 253, 0.45);
+    --cat-tag-dawn-bg: rgba(253, 186, 116, 0.18);
+    --cat-tag-dawn-fg: #FDBA74;
+    --cat-tag-dawn-line: rgba(253, 186, 116, 0.45);
     --preview-bg: #FCD34D;
     --preview-fg: #2A1A00;
     --preview-line: #F59E0B;
@@ -339,6 +375,46 @@ body {
   color: var(--catbadge-closed-fg);
   border-color: var(--catbadge-closed-line);
 }
+/* 새벽특가 진행중 배지 (🍑) — 새벽과일이 주문가능 상태일 때 카드 상단에 선명하게 표시 */
+.dawn-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  margin-right: 5px;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--dawn-live-bg-a) 0%, var(--dawn-live-bg-b) 100%);
+  color: var(--dawn-live-fg);
+  border: 1px solid var(--dawn-live-line);
+  box-shadow: 0 1px 6px var(--dawn-live-ring);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+/* 검색 결과에서 다른 카테고리 카드에도 붙는 작은 구분 배지 */
+.cat-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.cat-tag.fruit { background: var(--cat-tag-fruit-bg); color: var(--cat-tag-fruit-fg); border-color: var(--cat-tag-fruit-line); }
+.cat-tag.gonggu { background: var(--cat-tag-gonggu-bg); color: var(--cat-tag-gonggu-fg); border-color: var(--cat-tag-gonggu-line); }
+.cat-tag.pre { background: var(--cat-tag-pre-bg); color: var(--cat-tag-pre-fg); border-color: var(--cat-tag-pre-line); }
+.cat-tag.dawn { background: var(--cat-tag-dawn-bg); color: var(--cat-tag-dawn-fg); border-color: var(--cat-tag-dawn-line); }
 
 .product-list {
   display: flex;
@@ -6572,6 +6648,19 @@ function render() {
         ? '마감된 상품입니다'
         : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (isLowStock ? `<span class="remain-low">${remainNumText}</span>` : remainNumText)));
     const pendingPill = isPendingProd ? '<span class="pending-pill">⏸️ 판매대기 (OFF)</span>' : '';
+    // 새벽과일이 아직 주문가능(마감 전)이면 '🍑 새벽특가 진행중' 배지, 검색 결과에서는 다른 카테고리도 작은 구분 배지로 표시
+    const isDawnCat = p.category === '새벽과일';
+    const dawnLive = isDawnCat && !isCardSoldout && !pendingAll;
+    let catBadgeHtml = '';
+    if (dawnLive) {
+      catBadgeHtml = '<span class="dawn-live-badge">🍑 새벽특가 진행중</span>';
+    } else if (isSearching) {
+      if (isDawnCat) catBadgeHtml = '<span class="cat-tag dawn">🍑 새벽과일</span>';
+      else if (p.category === '과일·야채 특가') catBadgeHtml = '<span class="cat-tag fruit">🍎 과일·야채 특가</span>';
+      else if (p.category === '공구 상시특가') catBadgeHtml = '<span class="cat-tag gonggu">🎁 공구 상시특가</span>';
+      else if (p.category === '공구') catBadgeHtml = '<span class="cat-tag pre">📦 공구선주문</span>';
+      else if (p.category) catBadgeHtml = `<span class="cat-tag">${escapeHtml(p.category)}</span>`;
+    }
     const lockBadge = (locked && !pendingAll) ? `<span class="lock-badge">⏰ ${lockTimeLabel(p)} 이후 주문 가능</span>` : '';
     const lowPill = isLowStock ? `<span class="pill-low">🔥 ${prodRemain}${lowUnit} 남음!</span>` : '';
     const fastPill = (!isCardSoldout && !pendingAll && (p.badge || '').includes('월요일 아침 7시 마감')) ? `<span class="pill-fast-deadline">⏰ 월 아침 7시 마감</span>` : '';
@@ -6677,7 +6766,7 @@ function render() {
           ${photoBadge}
         </div>
         <div class="product-meta">
-          <div class="quote-bar">${pendingPill}${isSearching ? `[${p.date}] ` : ''}${p.badge}${lockBadge}${fastPill}${lowPill}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
+          <div class="quote-bar">${catBadgeHtml}${pendingPill}${isSearching ? `[${p.date}] ` : ''}${p.badge}${lockBadge}${fastPill}${lowPill}${isCardSoldout ? '<span class="soldout-badge">마감</span>' : ''}</div>
           <div class="product-title">${p.title}</div>
           <div class="product-remain">${remainText} <span class="detail-hint">상세·사진 더보기 ›</span></div>
         </div>
