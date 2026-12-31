@@ -76,6 +76,10 @@
   --gonggu-accent: #92400E;
   --gonggu-badge-bg: #B45309;
   --gonggu-badge-fg: #FFFFFF;
+  /* 옵션 코멘트(관리자 앱에서 입력 · 비어 있으면 기본 판매 멘트) — 라이트·다크 모두 4.5:1 이상 대비 */
+  --comment-bg: #FFF4E5;
+  --comment-fg: #9A3412;
+  --comment-line: #FDBA74;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -147,6 +151,9 @@
     --gonggu-accent: #FDE68A;
     --gonggu-badge-bg: #FCD34D;
     --gonggu-badge-fg: #2A1A00;
+    --comment-bg: rgba(253, 186, 116, 0.16);
+    --comment-fg: #FDBA74;
+    --comment-line: rgba(253, 186, 116, 0.5);
   }
 }
 * { box-sizing: border-box; }
@@ -638,6 +645,30 @@ body {
   font-weight: 800;
   color: var(--text);
 }
+/* 옵션 코멘트 한 줄 (예: 💬 당도 폭발! 달콤 아삭 인기) */
+.opt-comment {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--comment-bg);
+  border: 1px solid var(--comment-line);
+  color: var(--comment-fg);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.opt-comment .cm-ico {
+  flex: 0 0 auto;
+  line-height: 1.35;
+}
+.opt-comment .cm-text { min-width: 0; }
 /* 옵션 줄 재고 배지: 라이트·다크 모두 4.5:1 이상 대비 */
 .opt-stock {
   display: inline-flex;
@@ -6053,6 +6084,7 @@ const PRODUCTS = [
 
 let hiddenMap = {};
 let featuredMap = {};
+let commentMap = {};
 let stocksLoaded = false;
 // 공유 재고(다팩 묶음): poolKey -> { key, remain(총 원물 수량), unit, members:[{optionId, packSize}] }
 let poolMap = {};
@@ -6307,6 +6339,27 @@ function isProductFeatured(p) {
   return p.options.some(o => featuredMap[o.id]) || (!stocksLoaded && p.hot);
 }
 
+// 옵션 코멘트: 시트 상품재고 O열(관리자 앱 '코멘트' 칸) 값 → 없으면 상품 성격에 맞는 기본 판매 멘트
+function getDefaultOptionComment(o) {
+  const found = findOption(o && o.id);
+  const cat = found && found.p ? found.p.category : '';
+  if (cat === '새벽과일') return '오늘 아침 시장에서 고른 싱싱한 맛!';
+  if (cat === '공구 상시특가') return '입소문난 인기 공구템!';
+  if (cat === '공구') return '주문받은 만큼만 준비해요!';
+  return '밍구네가 고른 오늘의 맛 보장!';
+}
+function getOptionComment(o) {
+  if (!o || hiddenMap[o.id]) return '';
+  const saved = commentMap[o.id];
+  if (saved && String(saved).trim()) return String(saved).trim();
+  return getDefaultOptionComment(o);
+}
+function optionCommentHtml(o) {
+  const cmt = getOptionComment(o);
+  if (!cmt) return '';
+  return `<div class="opt-comment"><span class="cm-ico" aria-hidden="true">💬</span><span class="cm-text">${escapeHtml(cmt)}</span></div>`;
+}
+
 function loadStocks() {
   if (!API_URL) return Promise.resolve();
   return fetch(API_URL, { method: 'GET', cache: 'no-store' })
@@ -6315,6 +6368,18 @@ function loadStocks() {
       if (data && data.ok) {
         if (data.hidden) hiddenMap = data.hidden;
         if (data.featured) featuredMap = data.featured;
+        commentMap = {};
+        if (data.comments && typeof data.comments === 'object') {
+          Object.keys(data.comments).forEach(id => {
+            const c = String(data.comments[id] || '').trim();
+            if (c) commentMap[id] = c;
+          });
+        }
+        if (!Object.keys(commentMap).length && Array.isArray(data.stockDetails)) {
+          data.stockDetails.forEach(st => {
+            if (st && st.optionId && st.comment) commentMap[st.optionId] = String(st.comment).trim();
+          });
+        }
         stocksLoaded = true;
         window._stockDetails = Array.isArray(data.stockDetails) ? data.stockDetails : [];
         setPoolData(data);
@@ -6715,6 +6780,7 @@ function render() {
                   ? `<span class="opt-stock low">🔥 ${cap}${punit} 주문가능</span>`
                   : `<span class="opt-stock">주문가능 · 최대 ${cap}${punit}</span>`)}
             </div>
+            ${optionCommentHtml(o)}
           </div>
           <div class="stepper">
             <button class="step-btn" type="button" ${q <= 0 || locked ? 'disabled' : ''} onclick="chg('${o.id}', -1)">−</button>
@@ -6743,6 +6809,7 @@ function render() {
                     ? `<span class="opt-stock low">🔥 ${rem}${unit} 남음!</span>`
                     : `<span class="opt-stock">재고: ${rem}${unit}</span>`))}
             </div>
+            ${optionCommentHtml(o)}
           </div>
           ${o.id === 'g1226_2780_1'
             ? `<div style="padding:6px 12px; border-radius:999px; background:${q > 0 ? 'var(--accent)' : 'var(--fill)'}; color:${q > 0 ? 'var(--on-accent)' : 'var(--ink)'}; font-size:13px; font-weight:800; flex-shrink:0;">${q}세트</div>`
