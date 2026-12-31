@@ -1642,6 +1642,13 @@ body {
   word-break: keep-all;
 }
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#C2410C">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="밍구네 주문서">
+<meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div class="wrap">
@@ -7659,6 +7666,11 @@ setInterval(() => {
     render();
   }
 }, 5000);
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
 </script>
 </body>
 </html>
