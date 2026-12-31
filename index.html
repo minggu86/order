@@ -329,8 +329,9 @@ body {
 
 .cat-strip {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  overflow-x: visible;
   padding: 2px 0;
   scrollbar-width: none;
 }
@@ -6085,6 +6086,8 @@ const PRODUCTS = [
 let hiddenMap = {};
 let featuredMap = {};
 let commentMap = {};
+// 실시간 가격(optionId → 숫자): 시트 상품재고 F열, 관리자 앱에서 가격을 고치면 주문서가 바로 이 값으로 그린다
+let priceMap = {};
 let stocksLoaded = false;
 // 공유 재고(다팩 묶음): poolKey -> { key, remain(총 원물 수량), unit, members:[{optionId, packSize}] }
 let poolMap = {};
@@ -6360,6 +6363,55 @@ function optionCommentHtml(o) {
   return `<div class="opt-comment"><span class="cm-ico" aria-hidden="true">💬</span><span class="cm-text">${escapeHtml(cmt)}</span></div>`;
 }
 
+// 상품 소개글·사진 캡션에 적힌 '이전 가격' 문구만 새 가격으로 바꾼다 ("12,000원" 안의 "2,000원" 같은 부분 문자열은 건드리지 않음)
+function escapeRegExpText(t) {
+  return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function replacePriceText(text, fromPrice, toPrice) {
+  if (!text) return text;
+  const from = Number(fromPrice || 0).toLocaleString() + '원';
+  const to = Number(toPrice || 0).toLocaleString() + '원';
+  if (from === to) return text;
+  const re = new RegExp('(^|[^0-9,])' + escapeRegExpText(from), 'g');
+  return text.replace(re, (m, p1) => p1 + to);
+}
+// 서버 응답의 prices(optionId → 가격)를 PRODUCTS 옵션 가격에 반영한다.
+// 카드·옵션 줄·장바구니·상세 가격 범위·영수증·주문조회는 모두 o.price 를 쓰므로 여기서 o.price 를 바꾸면 전부 따라온다.
+function applyLivePrices(payload) {
+  let map = null;
+  if (payload && typeof payload === 'object') {
+    map = payload;
+  } else if (Array.isArray(window._stockDetails)) {
+    map = {};
+    window._stockDetails.forEach(st => {
+      if (st && st.optionId && Number(st.price) > 0) map[st.optionId] = Number(st.price);
+    });
+  }
+  if (!map) return false;
+  priceMap = {};
+  Object.keys(map).forEach(id => {
+    const v = Number(map[id]);
+    if (isFinite(v) && v > 0) priceMap[id] = Math.floor(v);
+  });
+  let changed = false;
+  PRODUCTS.forEach(p => {
+    p.options.forEach(o => {
+      const live = priceMap[o.id];
+      if (live === undefined || !(live > 0) || live === o.price) return;
+      const from = o.price;
+      o.price = live;
+      changed = true;
+      if (typeof p.desc === 'string') p.desc = replacePriceText(p.desc, from, live);
+      if (Array.isArray(p.gallery)) {
+        p.gallery.forEach(g => {
+          if (g && typeof g === 'object' && typeof g.cap === 'string') g.cap = replacePriceText(g.cap, from, live);
+        });
+      }
+    });
+  });
+  return changed;
+}
+
 function loadStocks() {
   if (!API_URL) return Promise.resolve();
   return fetch(API_URL, { method: 'GET', cache: 'no-store' })
@@ -6383,6 +6435,7 @@ function loadStocks() {
         stocksLoaded = true;
         window._stockDetails = Array.isArray(data.stockDetails) ? data.stockDetails : [];
         setPoolData(data);
+        applyLivePrices(data.prices || null);
         Object.keys(hiddenMap).forEach(id => {
           if (hiddenMap[id] && cart[id]) delete cart[id];
         });
@@ -7301,6 +7354,7 @@ function submitOrder() {
       if (data && data.ok) {
         // 주문 성공: 최신 재고 반영 후 영수증 표시
         if (data.pools) applyPools(data.pools);
+        applyLivePrices(data.prices || null);
         if (data.stocks) applyStocks(data.stocks, false);
         items.forEach(it => { cart[it.optionId] = 0; });
         try { localStorage.setItem('minggu_stocks_v3', JSON.stringify(stocks)); } catch (e) {}
@@ -7309,6 +7363,7 @@ function submitOrder() {
       } else if (data && data.reason === 'OUT_OF_STOCK') {
         // 재고 소진: 최신 재고로 즉시 갱신하고 안내 팝업 표시
         if (data.pools) applyPools(data.pools);
+        applyLivePrices(data.prices || null);
         if (data.stocks) applyStocks(data.stocks);
         else render();
         showSoldOutModal(data.soldOutItems || []);
@@ -7402,6 +7457,10 @@ function runLookup() {
           priceByName[st.name] = Number(st.price);
           const clean = st.name.replace(/^\[[^\]]+\]\s*/, '');
           priceByName[clean] = Number(st.price);
+        }
+        const livePrice = Number(st.price) || 0;
+        if (livePrice > 0 && st.title && st.label) {
+          priceByName[`${st.title} - ${st.label}`] = livePrice;
         }
       });
 
