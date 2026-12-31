@@ -80,6 +80,10 @@
   --comment-bg: #FFF4E5;
   --comment-fg: #9A3412;
   --comment-line: #FDBA74;
+  /* 📢 단축영업·휴무 상단 배너 — 라이트·다크 모두 글자 대비 4.5:1 이상 */
+  --special-bg: #B91C1C;
+  --special-fg: #FFFFFF;
+  --special-line: #7F1D1D;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -154,6 +158,9 @@
     --comment-bg: rgba(253, 186, 116, 0.16);
     --comment-fg: #FDBA74;
     --comment-line: rgba(253, 186, 116, 0.5);
+    --special-bg: #FCA5A5;
+    --special-fg: #450A0A;
+    --special-line: #F87171;
   }
 }
 * { box-sizing: border-box; }
@@ -974,6 +981,25 @@ body {
   gap: 8px;
   border-bottom: 1px solid var(--hairline);
 }
+/* 📢 단축영업·휴무 상단 한 줄 배너 — SPECIAL_HOURS_BANNERS 에 설정된 날짜(KST)에만 자동 노출, 평소 영업일엔 숨김 */
+.special-hours-banner {
+  display: none;
+  align-items: center;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--special-bg);
+  color: var(--special-fg);
+  border: 1.5px solid var(--special-line);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.special-hours-banner.show { display: flex; }
 .scroll-fab-wrap {
   position: fixed;
   right: 14px;
@@ -1652,6 +1678,7 @@ body {
 </head>
 <body>
 <div class="wrap">
+  <div id="special-hours-banner" class="special-hours-banner" role="status"></div>
   <div class="sticky-top">
     <div id="preview-banner" class="preview-banner" role="status">👀 사장님 미리보기 모드 — 판매대기(OFF) 상품도 함께 표시됩니다</div>
     <div class="top-badge" style="margin-bottom:0;">
@@ -6535,6 +6562,32 @@ function getTodayKstYmd() {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
+// 📢 단축영업·휴무 등 평소와 다른 영업일 상단 한 줄 배너 — 날짜(YYYY-MM-DD, KST)별 문구. 맵에 없는 날은 배너 숨김
+const SPECIAL_HOURS_BANNERS = {
+  '2027-01-01': '📢 오늘(1/1 금) 10:00~18:00 단축 영업 · 1/2(토) 신년 휴무 · 1/3(일) 정기 휴무',
+  '2027-01-02': '📢 오늘(1/2 토) 신년 휴무 · 1/3(일) 정기 휴무 · 1/4(월) 정상 영업',
+  '2027-01-03': '📢 오늘(1/3 일) 정기 휴무 · 내일 1/4(월) 10:00 정상 영업'
+};
+let specialBannerShownFor = null;
+function renderSpecialHoursBanner(ymdOverride) {
+  const el = document.getElementById('special-hours-banner');
+  if (!el) return;
+  const ymd = ymdOverride || getTodayKstYmd();
+  const msg = SPECIAL_HOURS_BANNERS[ymd] || '';
+  if (!msg) {
+    el.textContent = '';
+    el.removeAttribute('data-ymd');
+    el.classList.remove('show');
+    specialBannerShownFor = null;
+    return;
+  }
+  if (specialBannerShownFor === ymd && el.classList.contains('show')) return;
+  el.textContent = msg;
+  el.setAttribute('data-ymd', ymd);
+  el.classList.add('show');
+  specialBannerShownFor = ymd;
+}
+
 function getActiveEvents() {
   const today = getTodayKstYmd();
   return EVENTS.filter(ev => {
@@ -8087,6 +8140,7 @@ if (PREVIEW_MODE) {
   const pb = document.getElementById('preview-banner');
   if (pb) pb.classList.add('show');
 }
+renderSpecialHoursBanner();
 render();
 try {
   const savedName = localStorage.getItem('minggu_buyer_name');
@@ -8101,10 +8155,14 @@ try {
 // 페이지 로드 시 실시간 재고 불러오기 (탭으로 돌아올 때도 갱신)
 loadStocks();
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) loadStocks();
+  if (!document.hidden) {
+    loadStocks();
+    renderSpecialHoursBanner();
+  }
 });
 // 11:30 같은 오픈 시각이 지나면 새로고침 없이도 잠금이 자동으로 풀리게 한다
 setInterval(() => {
+  renderSpecialHoursBanner();
   if (!stocksLoaded) return;
   const lockedNow = PRODUCTS.some(p => isOpenLocked(p));
   if (lastLockState !== null && lastLockState !== lockedNow) {
