@@ -6541,21 +6541,34 @@ function getVisibleOptions(p) {
   return PREVIEW_MODE ? opts.slice() : opts.filter(o => !hiddenMap[o.id]);
 }
 
-function getVisibleProductsForDate(dateId) {
+// 판매대기(OFF)만 빼고 본 날짜별 상품 목록 (재고 0 숨김 전 단계 — '전부 마감된 카테고리' 판정·미리보기에 쓴다)
+function getListedProductsForDate(dateId) {
   return PRODUCTS.filter(p => p.date === dateId && getVisibleOptions(p).length > 0);
 }
 
+// 이 옵션을 지금 주문할 수 있는지: 공유 풀 상품은 '총 원물 재고로 그 옵션을 만들 수 있는지'로 판정한다
+function isOptionOrderable(o) {
+  const op = optionPool[o.id];
+  if (op) {
+    const pm = poolMap[op.key];
+    return pm ? Math.floor(pm.remain / op.pack) > 0 : false;
+  }
+  return (stocks[o.id] ?? o.stock) > 0;
+}
+
 function isProductSoldout(p) {
-  const opts = getVisibleOptions(p);
-  // 공유 풀 상품은 '총 원물 재고로 그 옵션을 만들 수 있는지'로 판정한다
-  return !opts.some(o => {
-    const op = optionPool[o.id];
-    if (op) {
-      const pm = poolMap[op.key];
-      return pm ? Math.floor(pm.remain / op.pack) > 0 : false;
-    }
-    return (stocks[o.id] ?? o.stock) > 0;
-  });
+  return !getVisibleOptions(p).some(isOptionOrderable);
+}
+
+// 2027-01-01 사장님 지시: 일반 손님 화면에서는 모든 옵션이 재고 0(마감)인 상품 카드를 아예 숨긴다.
+// 사장님 미리보기(?preview=1)에서는 숨은 재고를 +로 살릴 수 있도록 기존처럼 잿빛/마감 상태로 그대로 보여준다.
+function isSoldoutHiddenFromCustomer(p) {
+  return !PREVIEW_MODE && isProductSoldout(p);
+}
+
+// 손님 화면에 실제로 그리는 날짜별 상품 목록 (미리보기에서는 재고 0 상품도 그대로 포함)
+function getVisibleProductsForDate(dateId) {
+  return getListedProductsForDate(dateId).filter(p => !isSoldoutHiddenFromCustomer(p));
 }
 
 // 강추 배지: 시트(J열 featured)가 기준이고, 시트 응답 전에는 기존 hot 값으로 대체
@@ -6770,30 +6783,29 @@ const CAT_ORDER = ['새벽과일', '과일·야채 특가', '공구 상시특가
 // 카테고리의 (숨김 제외) 모든 옵션 재고가 0이면 그 카테고리는 전부 마감·품절된 것
 // (openAfter 잠금 여부와 무관하게 재고가 1개 이상 남은 옵션이 있으면 주문 가능한 카테고리로 본다)
 function isCategorySoldOut(catProducts) {
-  return !catProducts.some(p => getVisibleOptions(p).some(o => {
-    const op = optionPool[o.id];
-    if (op) {
-      const pm = poolMap[op.key];
-      return pm ? Math.floor(pm.remain / op.pack) > 0 : false;
-    }
-    return (stocks[o.id] ?? o.stock) > 0;
-  }));
+  return !catProducts.some(p => getVisibleOptions(p).some(isOptionOrderable));
 }
-function getCatsInOrder(dateProducts) {
+function getCatsInOrder(dateProducts, listedProducts) {
+  // dateProducts = 손님 화면에 실제로 보이는 상품, listedProducts = 판매대기만 빼고 본 전체 상품(전부 마감된 카테고리 판정용)
+  const allListed = listedProducts || dateProducts;
+  const listedByCat = {};
+  allListed.forEach(p => (listedByCat[p.category] = listedByCat[p.category] || []).push(p));
   const byCat = {};
   dateProducts.forEach(p => (byCat[p.category] = byCat[p.category] || []).push(p));
-  const present = Object.keys(byCat);
+  const present = Object.keys(listedByCat);
   const ordered = CAT_ORDER.filter(c => present.includes(c))
     .concat(present.filter(c => !CAT_ORDER.includes(c)));
   const alive = [], dead = [];
   ordered.forEach(name => {
-    const item = { name, count: byCat[name].length, soldOut: isCategorySoldOut(byCat[name]) };
+    // 카운트는 손님 화면에 실제로 보이는 품목 수. 전부 마감돼 보이는 품목이 0개면 기존 규칙대로 '마감' 배지로 맨 뒤에 남긴다
+    const shown = byCat[name] || [];
+    const item = { name, count: shown.length, soldOut: isCategorySoldOut(listedByCat[name]) };
     (item.soldOut ? dead : alive).push(item);
   });
   return alive.concat(dead);
 }
-function renderCats(dateProducts) {
-  const cats = getCatsInOrder(dateProducts);
+function renderCats(dateProducts, listedProducts) {
+  const cats = getCatsInOrder(dateProducts, listedProducts);
   const aliveCats = cats.filter(c => !c.soldOut);
   const deadCats = cats.filter(c => c.soldOut);
   // 기본 선택: 마감으로 뒤로 밀린 카테고리가 아니라 정렬된 칩 목록의 맨 앞(주문 가능한 첫 카테고리).
@@ -6880,13 +6892,14 @@ function render() {
   const isSearching = prodSearchQ.length > 0;
   const heroEl = document.querySelector('.hero');
   if (heroEl) heroEl.style.display = isSearching ? 'none' : '';
+  const listedDateProducts = isSearching ? [] : getListedProductsForDate(activeDate);
   const dateProducts = isSearching
     ? getActiveEvents().flatMap(ev => getVisibleProductsForDate(ev.id)).filter(p => (p.title || '').toLowerCase().includes(prodSearchQ.toLowerCase()))
     : getVisibleProductsForDate(activeDate);
   if (isSearching) {
     document.getElementById('cat-strip').innerHTML = `<div style="font-size:13px; font-weight:800; color:var(--accent); padding:4px 2px;">🔍 "${escapeHtml(prodSearchQ)}" 전체 날짜 검색 결과 (${dateProducts.length}건)</div>`;
   } else {
-    renderCats(dateProducts);
+    renderCats(dateProducts, listedDateProducts);
   }
   renderSorts();
 
@@ -6940,6 +6953,10 @@ function render() {
     const bHot = (!bSold && isProductFeatured(b)) ? 0 : 1;
     return aHot - bHot;
   });
+  if (visible.length === 0 && !isSearching) {
+    // 전부 마감돼 손님 화면에 보이는 품목이 0개인 카테고리(맨 뒤 '마감' 칩)를 눌렀을 때
+    list.innerHTML = `<div style="text-align:center; padding:36px 16px; color:var(--muted); font-size:14px; line-height:1.7;">${activeCat === '전체' ? '지금은 주문 가능한 상품이 없어요.' : '이 카테고리는 오늘 준비한 상품이 모두 마감됐어요.<br>다른 카테고리를 눌러 보세요.'}</div>`;
+  }
   visible.forEach(p => {
     const visibleOpts = getVisibleOptions(p);
     const locked = isOpenLocked(p);
