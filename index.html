@@ -1083,6 +1083,40 @@ body {
   color: var(--gonggu-accent);
   font-weight: 900;
 }
+/* 🥚 다음 주 선주문 공구 상단 강조 배너 — 누르면 1/6 (수) 선주문 공구 탭으로 바로 이동 (라이트·다크 4.5:1 이상) */
+.preorder-banner {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+.preorder-banner:active { transform: scale(0.985); }
+.preorder-banner:focus-visible { outline: 2px solid var(--gonggu-accent); outline-offset: 2px; }
+.preorder-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 8px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.preorder-banner-go {
+  color: var(--gonggu-accent);
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  margin-left: auto;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.preorder-banner .gonggu-msg {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
 .copy-acct-btn {
   border: 1px solid var(--accent);
   background: var(--accent-warm);
@@ -1690,10 +1724,13 @@ body {
 
   <div id="order-view">
     <div class="store-notice">
-      <div class="store-notice-gonggu">
-        <span class="gonggu-badge">📦 오늘 공구</span>
-        <span class="gonggu-msg">품목 <strong>12시 이후부터 전부</strong> 수령 가능!</span>
-      </div>
+      <button type="button" class="store-notice-gonggu preorder-banner" onclick="goToPreorderDate()" aria-label="1/6 (수) 선주문 공구 탭으로 바로가기">
+        <span class="preorder-banner-top">
+          <span class="gonggu-badge">🥚 다음 주 선주문 공구 진행 중!</span>
+          <span class="preorder-banner-go">바로가기 ›</span>
+        </span>
+        <span class="gonggu-msg">1/6(수) 수령 · 난각번호 1번 자연방사 무항생제 유정란 1판(30구) <strong>11,900원</strong> · <strong>1/2(토) 아침 9시 마감</strong></span>
+      </button>
       <div class="store-notice-row">
         <span>📢 <strong>동절기 영업시간</strong> (12/28 월~): <strong>10:00 ~ 20:00</strong> · 일요일 정기휴무</span>
       </div>
@@ -7100,6 +7137,31 @@ function renderDates() {
     document.getElementById('hero-title').textContent = '🍓 밍구네 과일가게 주문서';
     document.getElementById('hero-meta').innerHTML = '현재 진행 중인 주문서가 없습니다.<br>곧 새로운 특가로 찾아올게요!';
     if (catStrip) catStrip.style.display = 'none';
+  }
+}
+
+// 🥚 상단 '다음 주 선주문 공구' 배너 클릭 → 1/6 (수) 날짜 탭(선주문 공구)으로 바로 이동
+function goToPreorderDate() {
+  const ev = getActiveEvents().find(e => e.ymd === '2027-01-06' || e.id === '1/6 (수)');
+  if (!ev) { showToast('1/6 (수) 선주문 공구 탭이 아직 열리지 않았어요'); return; }
+  // 전체 날짜 검색 중이었다면 검색을 지우고 해당 날짜 탭 전체 보기로 이동
+  if (prodSearchQ) {
+    prodSearchQ = '';
+    const inp = document.getElementById('prod-search-input');
+    if (inp) inp.value = '';
+    const clr = document.getElementById('prod-search-clear');
+    if (clr) clr.style.display = 'none';
+  }
+  activeDate = ev.id;
+  activeCat = ''; // 날짜 탭과 동일: 그 날짜의 첫 번째 주문 가능 카테고리(📦 공구선주문) 자동 선택
+  activeCatIsAuto = true;
+  activeSort = 'default';
+  render();
+  // 날짜 탭 위치로 부드럽게 스크롤 (상단 배너·공지는 지나가고 탭·상품이 바로 보이게)
+  const target = document.getElementById('date-strip') || document.getElementById('order-view');
+  if (target) {
+    const top = target.getBoundingClientRect().top + window.pageYOffset - 8;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 }
 
