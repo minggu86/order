@@ -84,6 +84,10 @@
   --special-bg: #B91C1C;
   --special-fg: #FFFFFF;
   --special-line: #7F1D1D;
+  /* 🔥 N{단위} 주문중~ 배지(실제 판매 수량 7개 이상일 때만) — 라이트·다크 모두 글자 대비 4.5:1 이상 */
+  --sold-bg: #B45309;
+  --sold-fg: #FFFFFF;
+  --sold-line: #92400E;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -161,6 +165,9 @@
     --special-bg: #FCA5A5;
     --special-fg: #450A0A;
     --special-line: #F87171;
+    --sold-bg: #FDBA74;
+    --sold-fg: #2A1200;
+    --sold-line: #F59E0B;
   }
 }
 * { box-sizing: border-box; }
@@ -714,6 +721,22 @@ body {
   border: 1px solid var(--low-line);
   box-shadow: 0 2px 8px var(--low-ring);
   animation: lowStockPulse 1.6s ease-in-out infinite;
+}
+/* 🔥 N{단위} 주문중~ 배지: 실제 판매 수량이 7개 이상일 때만 재고 배지 옆에 붙인다 */
+.opt-sold-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  background: var(--sold-bg);
+  color: var(--sold-fg);
+  border: 1px solid var(--sold-line);
 }
 @keyframes lowStockPulse {
   0%, 100% { box-shadow: 0 0 0 0 var(--low-ring), 0 2px 8px var(--low-ring); }
@@ -7516,6 +7539,15 @@ function render() {
       const rem = Math.max(0, avail - q);
       const isOptSoldout = avail === 0;
       const isOptPreorder = !!(isPreorder || o.preorder) && avail >= 500;
+      // 🔥 N{단위} 주문중~ 배지: 초기 재고(o.stock) − 지금 남은 재고(avail) = 실제 판매 수량이 7개 이상일 때만 (허위·뻥주문 금지)
+      // '주문받은 건만' 상품은 재고 500·999가 주문가능 표시용이라 판매 수량으로 계산하지 않는다
+      const baseStock = Number(o.stock) || 0;
+      const soldCount = (p.preorder || o.preorder || baseStock >= 500 || avail >= 500)
+        ? 0
+        : Math.max(0, baseStock - avail);
+      const soldBadge = (!isOptSoldout && !isOptPreorder && soldCount >= 7)
+        ? `<span class="opt-sold-badge">🔥 ${soldCount}${unit} 주문중~</span>`
+        : '';
       const stepOff = locked || isOptSoldout || o.id === 'g1226_2780_1';
       return poolHead + `
         <div class="opt-row ${q > 0 ? 'selected' : ''} ${isOptSoldout ? 'is-soldout' : ''} ${locked ? 'is-locked' : ''}">
@@ -7529,7 +7561,7 @@ function render() {
                   ? '<span class="opt-stock pre">선주문 (주문가능)</span>'
                   : (rem <= 5
                     ? `<span class="opt-stock low">🔥 ${rem}${unit} 남음!</span>`
-                    : `<span class="opt-stock">재고: ${rem}${unit}</span>`))}
+                    : `<span class="opt-stock">재고: ${rem}${unit}</span>`))}${soldBadge}
             </div>
             ${optionCommentHtml(o)}
           </div>
