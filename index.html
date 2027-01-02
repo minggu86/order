@@ -88,6 +88,10 @@
   --sold-bg: #B45309;
   --sold-fg: #FFFFFF;
   --sold-line: #92400E;
+  /* 🟢 주문 받는 중 배지('주문받은 건만' 품목 — 200 버퍼 숫자 대신 표시) — 라이트·다크 모두 글자 대비 4.5:1 이상 (라이트 5.48:1 · 다크 9.77:1) */
+  --ondemand-bg: #047857;
+  --ondemand-fg: #FFFFFF;
+  --ondemand-line: #065F46;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -168,6 +172,9 @@
     --sold-bg: #FDBA74;
     --sold-fg: #2A1200;
     --sold-line: #F59E0B;
+    --ondemand-bg: #6EE7B7;
+    --ondemand-fg: #052E16;
+    --ondemand-line: #34D399;
   }
 }
 * { box-sizing: border-box; }
@@ -738,6 +745,28 @@ body {
   color: var(--sold-fg);
   border: 1px solid var(--sold-line);
 }
+/* 🟢 주문 받는 중 배지: '주문받은 건만' 품목의 재고 숫자(200) 대신 카드에 표시. 라이트 5.48:1 · 다크 9.77:1 */
+.ondemand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  margin-right: 4px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  background: var(--ondemand-bg);
+  color: var(--ondemand-fg);
+  border: 1px solid var(--ondemand-line);
+}
+.product-remain .ondemand-badge {
+  font-size: 13px;
+  padding: 3px 10px;
+}
+.product-remain .opt-sold-badge { margin-right: 2px; }
 @keyframes lowStockPulse {
   0%, 100% { box-shadow: 0 0 0 0 var(--low-ring), 0 2px 8px var(--low-ring); }
   50% { box-shadow: 0 0 0 3px transparent, 0 3px 10px var(--low-ring); }
@@ -6899,20 +6928,13 @@ const PRODUCTS = [
         "cap": "바로짜장 제품 상세 정보"
       }
     ],
-    "desc": "📦 1월 6일 수요일 수령\n⏰ 주문마감 1월 3일 일요일 저녁 9시까지\n🚨 한정수량 소진 시 조기마감!\n\n🔥 고기 때문에 다시 찾는 짜장면?!\n이건 짜장면이야, 고기 요리야? 😆\n\n🍜 고기 듬뿍! 바로짜장 밀키트\n💥 1세트(560g) 공구특가 4,900원‼️\n\n━━━━━━━━━━━━━━\n\n짜장면 먹을 때 고기부터 골라 드시는 분들!\n이번 제품 눈여겨보세요~👀\n\n큼직큼직한 고기가 듬뿍!\n진하고 깊은 짜장소스에\n쫄깃한 생면까지 제대로 어우러졌어요!\n\n✔️ 씹는 맛이 살아있는 큼직한 고기\n✔️ 진하고 깊은 풍미의 짜장소스\n✔️ 쫄깃하고 탱글탱글한 생면\n✔️ 냉동보관으로 언제든 간편하게!\n\n━━━━━━━━━━━━━━\n\n⚡ 전자레인지로 단 9분이면 완성!\n\n👉 면 3분!\n👉 짜장소스 6분!\n\n번거롭게 냄비 꺼낼 필요 없이\n집에서도 간편하게 즐기는 짜장면!\n\n오이채나 계란프라이까지 올려주면\n더욱 푸짐하고 맛있게 즐길 수 있어요😋\n\n━━━━━━━━━━━━━━\n\n📢 밍구네 한마디\n\n요즘 아이들 겨울방학이라\n매일 점심 메뉴 고민되시죠?\n\n짜장면 한 그릇 배달시키는 것도\n이제는 가격이 만만치 않잖아요~\n\n큼직한 고기에 쫄깃한 생면까지!\n560g의 푸짐한 구성으로 준비했으니\n냉동실에 몇 개 챙겨두시면 든든하겠죠?\n\n🔥 두 세트를 구매해도 9,800원!\n\n가격은 부담 없이!\n한 끼는 맛있고 든든하게!\n\n이번 공구도 자신 있게 추천드립니다❤️",
+    "desc": "📦 1월 6일 수요일 수령\n⏰ 주문마감 1월 3일 일요일 저녁 9시까지\n🚨 한정수량 소진 시 조기마감!\n\n🔥 고기 때문에 다시 찾는 짜장면?!\n이건 짜장면이야, 고기 요리야? 😆\n\n🍜 고기 듬뿍! 바로짜장 밀키트\n💥 1세트(560g) 공구특가 4,900원‼️\n\n━━━━━━━━━━━━━━\n\n짜장면 먹을 때 고기부터 골라 드시는 분들!\n이번 제품 눈여겨보세요~👀\n\n큼직큼직한 고기가 듬뿍!\n진하고 깊은 짜장소스에\n쫄깃한 생면까지 제대로 어우러졌어요!\n\n✔️ 씹는 맛이 살아있는 큼직한 고기\n✔️ 진하고 깊은 풍미의 짜장소스\n✔️ 쫄깃하고 탱글탱글한 생면\n✔️ 냉동보관으로 언제든 간편하게!\n\n━━━━━━━━━━━━━━\n\n⚡ 전자레인지로 단 9분이면 완성!\n\n👉 면 3분!\n👉 짜장소스 6분!\n\n번거롭게 냄비 꺼낼 필요 없이\n집에서도 간편하게 즐기는 짜장면!\n\n오이채나 계란프라이까지 올려주면\n더욱 푸짐하고 맛있게 즐길 수 있어요😋\n\n━━━━━━━━━━━━━━\n\n📢 밍구네 한마디\n\n요즘 아이들 겨울방학이라\n매일 점심 메뉴 고민되시죠?\n\n짜장면 한 그릇 배달시키는 것도\n이제는 가격이 만만치 않잖아요~\n\n큼직한 고기에 쫄깃한 생면까지!\n560g의 푸짐한 구성으로 준비했으니\n냉동실에 몇 개 챙겨두시면 든든하겠죠?\n\n\n가격은 부담 없이!\n한 끼는 맛있고 든든하게!\n\n이번 공구도 자신 있게 추천드립니다❤️",
     "options": [
       {
         "id": "g0101_2828_1",
         "label": "1세트 (560g)",
         "price": 4900,
-        "stock": 20,
-        "unit": "세트"
-      },
-      {
-        "id": "g0101_2828_2",
-        "label": "2세트 (560g × 2)",
-        "price": 9800,
-        "stock": 10,
+        "stock": 28,
         "unit": "세트"
       }
     ]
@@ -7242,7 +7264,7 @@ const PRODUCTS = [
     "gallery": [
       {
         "src": "images/gonggu-0102-2823-01.jpg",
-        "cap": "🔥 올인원 기모 방한 넥워머 — 1개 4,900원 / 2개 9,800원"
+        "cap": "🔥 올인원 기모 방한 넥워머 — 블랙 1개 · 그레이 1개 · 각 4,900원"
       },
       {
         "src": "images/gonggu-0102-2823-02.jpg",
@@ -7277,19 +7299,19 @@ const PRODUCTS = [
         "cap": "조임끈으로 간편하게 핏 조절 — 남성 끈 조절 3단계 안내"
       }
     ],
-    "desc": "📦 1월 7일(목) 수령\n⏰ 주문마감 1월 3일(일) 저녁 9시까지\n🚨 한정수량! 소진 시 조기마감\n\n🥶 추운 겨울, 이제 하나면 끝‼️\n\n🔥 올인원 기모 방한 넥워머\n💥 공구특가 1개 4,900원‼️\n🖤 블랙 / 🩶 그레이\n\n━━━━━━━━━━━━━━\n\n모자에 목도리에 마스크까지\n따로 챙기기 번거로우셨죠?\n\n머리부터 귀, 얼굴, 목까지!\n찬바람을 막아주는\n따뜻한 올인원 겨울 필수템입니다.\n\n✔️ 포근하고 부드러운 기모 안감\n✔️ 모자 + 얼굴 가리개 + 넥워머\n✔️ 조임끈으로 편안한 핏 조절\n✔️ 남녀공용 데일리 디자인\n\n━━━━━━━━━━━━━━\n\n❄️ 이런 분들께 추천드려요!\n\n🚶 출퇴근·등하교 하시는 분\n🏔️ 등산·낚시·캠핑 즐기시는 분\n🛵 추운 날 야외에서 일하시는 분\n\n부모님 하나! 남편 하나!\n내 것까지 챙겨도 부담 없는 가격~\n\n두 개 구매해도 단돈 9,800원‼️\n\n❤️ 올겨울 따뜻함은 더하고,\n가격 부담은 확 줄였습니다!\n\n한정수량이니 서둘러 챙겨주세요~😊",
+    "desc": "📦 1월 7일(목) 수령\n⏰ 주문마감 1월 3일(일) 저녁 9시까지\n🚨 한정수량! 소진 시 조기마감\n\n🥶 추운 겨울, 이제 하나면 끝‼️\n\n🔥 올인원 기모 방한 넥워머\n💥 공구특가 1개 4,900원‼️\n🖤 블랙 / 🩶 그레이\n\n━━━━━━━━━━━━━━\n\n모자에 목도리에 마스크까지\n따로 챙기기 번거로우셨죠?\n\n머리부터 귀, 얼굴, 목까지!\n찬바람을 막아주는\n따뜻한 올인원 겨울 필수템입니다.\n\n✔️ 포근하고 부드러운 기모 안감\n✔️ 모자 + 얼굴 가리개 + 넥워머\n✔️ 조임끈으로 편안한 핏 조절\n✔️ 남녀공용 데일리 디자인\n\n━━━━━━━━━━━━━━\n\n❄️ 이런 분들께 추천드려요!\n\n🚶 출퇴근·등하교 하시는 분\n🏔️ 등산·낚시·캠핑 즐기시는 분\n🛵 추운 날 야외에서 일하시는 분\n\n부모님 하나! 남편 하나!\n내 것까지 챙겨도 부담 없는 가격~\n\n\n❤️ 올겨울 따뜻함은 더하고,\n가격 부담은 확 줄였습니다!\n\n한정수량이니 서둘러 챙겨주세요~😊",
     "options": [
       {
-        "id": "g0101_2823_1",
-        "label": "1개 (블랙/그레이 택1)",
+        "id": "g0101_2823_black",
+        "label": "블랙 1개",
         "price": 4900,
-        "stock": 20,
+        "stock": 10,
         "unit": "개"
       },
       {
-        "id": "g0101_2823_2",
-        "label": "2개 (블랙/그레이 택1)",
-        "price": 9800,
+        "id": "g0101_2823_gray",
+        "label": "그레이 1개",
+        "price": 4900,
         "stock": 10,
         "unit": "개"
       }
@@ -7392,20 +7414,13 @@ const PRODUCTS = [
         "cap": "파스텔 3컬러 세트 (피치핑크·민트·아이보리)"
       }
     ],
-    "desc": "📦 1월 7일 목요일 수령\n⏰ 주문마감 1월 3일 일요일 저녁 9시까지\n🚨 한정수량 소진 시 조기마감!\n\n🔥 눈썹 정리칼 3개가 단돈 990원?!\n이 가격이면 쟁여두셔야죠~‼️\n\n🌸 YAXI 세이프티 아이브로우 트리머 3P\n💥 1세트(3개입) 공구 초특가 990원‼️\n개당 단돈 330원!\n\n━━━━━━━━━━━━━━\n\n눈썹부터 얼굴의 자잘한 잔털까지!\n이제 집에서도 간편하고 깔끔하게\n관리해 보세요~😊\n\n✔️ 촘촘한 미세 안전망 설계\n✔️ 스테인리스 스틸 칼날\n✔️ 잡기 편안한 웨이브 손잡이\n✔️ 위생적인 보관을 위한 투명 보호 캡\n✔️ 남녀공용 데일리 미용 필수템\n\n🎨 피치핑크 + 민트 + 아이보리\n예쁜 파스텔 3컬러 모두 드립니다!\n\n━━━━━━━━━━━━━━\n\n화장대에도 하나!\n외출용 파우치에도 하나!\n여분으로 보관하기에도 딱 좋아요💕\n\n🔥 2세트(총 6개)를 구매해도 1,980원!\n\n📢 밍구네 한마디\n\n눈썹 정리칼도 주기적으로\n교체해 주는 게 좋잖아요~?\n그런데 3개에 단돈 990원이라니! 😆\n\n천 원도 안 되는 가격!\n이런 소소한 생활용품이야말로\n공구할 때 챙겨두면 득템 아닐까요?\n\n━━━━━━━━━━━━━━\n\n※ 칼날 사용 시 주의해 주세요.\n※ 어린이의 손이 닿지 않는 곳에 보관하시고,\n위생을 위해 개인별 사용을 권장합니다.",
+    "desc": "📦 1월 7일 목요일 수령\n⏰ 주문마감 1월 3일 일요일 저녁 9시까지\n🚨 한정수량 소진 시 조기마감!\n\n🔥 눈썹 정리칼 3개가 단돈 990원?!\n이 가격이면 쟁여두셔야죠~‼️\n\n🌸 YAXI 세이프티 아이브로우 트리머 3P\n💥 1세트(3개입) 공구 초특가 990원‼️\n개당 단돈 330원!\n\n━━━━━━━━━━━━━━\n\n눈썹부터 얼굴의 자잘한 잔털까지!\n이제 집에서도 간편하고 깔끔하게\n관리해 보세요~😊\n\n✔️ 촘촘한 미세 안전망 설계\n✔️ 스테인리스 스틸 칼날\n✔️ 잡기 편안한 웨이브 손잡이\n✔️ 위생적인 보관을 위한 투명 보호 캡\n✔️ 남녀공용 데일리 미용 필수템\n\n🎨 피치핑크 + 민트 + 아이보리\n예쁜 파스텔 3컬러 모두 드립니다!\n\n━━━━━━━━━━━━━━\n\n화장대에도 하나!\n외출용 파우치에도 하나!\n여분으로 보관하기에도 딱 좋아요💕\n\n\n📢 밍구네 한마디\n\n눈썹 정리칼도 주기적으로\n교체해 주는 게 좋잖아요~?\n그런데 3개에 단돈 990원이라니! 😆\n\n천 원도 안 되는 가격!\n이런 소소한 생활용품이야말로\n공구할 때 챙겨두면 득템 아닐까요?\n\n━━━━━━━━━━━━━━\n\n※ 칼날 사용 시 주의해 주세요.\n※ 어린이의 손이 닿지 않는 곳에 보관하시고,\n위생을 위해 개인별 사용을 권장합니다.",
     "options": [
       {
         "id": "g0101_2825_1",
         "label": "1세트 (3개입)",
         "price": 990,
         "stock": 20,
-        "unit": "세트"
-      },
-      {
-        "id": "g0101_2825_2",
-        "label": "2세트 (총 6개)",
-        "price": 1980,
-        "stock": 10,
         "unit": "세트"
       }
     ]
@@ -7422,7 +7437,7 @@ const PRODUCTS = [
     "gallery": [
       {
         "src": "images/gonggu-0102-2826-01.jpg",
-        "cap": "💛 PE 항균 대형 원형 도마 — 1개 4,900원 / 2개 9,800원"
+        "cap": "💛 PE 항균 대형 원형 도마 — 1개 · 4,900원"
       },
       {
         "src": "images/gonggu-0102-2826-02.jpg",
@@ -7453,20 +7468,13 @@ const PRODUCTS = [
         "cap": "제품 상세 정보"
       }
     ],
-    "desc": "📦 1월 7일 목요일 수령\n⏰ 주문마감 1월 3일 일요일 저녁 9시까지\n🚨 주문받은 수량만 입고합니다!\n\n🔥 지름 38cm 대형 도마가 4,900원?!\n주방 필수템! 이 가격이면 득템이죠‼️\n\n💛 PE 항균 대형 원형 도마\n💥 1개 공구 초특가 4,900원‼️\n\n━━━━━━━━━━━━━━\n\n🥩 고기 썰고!\n🥬 야채 썰고!\n🍎 과일까지 넉넉하게!\n\n매일 사용하는 우리 집 도마!\n이제 넓고 편하게 사용해 보세요~😊\n\n✅ PE(폴리에틸렌) 소재\n물기와 냄새 흡수가 적어\n위생적으로 관리하기 좋아요!\n\n✅ 간편한 세척 관리\n기름기 많은 식재료를 손질한 후에도\n주방세제로 간편하게 세척!\n\n✅ 지름 38cm 넉넉한 대형 사이즈\n재료가 도마 밖으로 떨어질 걱정 덜고\n여유롭게 식재료를 손질하세요!\n\n✅ 편리한 걸이 고리\n세척 후 걸어서 건조하면\n보관까지 깔끔하게!\n\n✅ 화사한 옐로우 컬러\n주방 분위기까지 산뜻하게~💛\n\n━━━━━━━━━━━━━━\n\n📌 상품 상세정보\n✔️ 소재 : PE(폴리에틸렌)\n✔️ 크기 : 지름 38cm / 두께 1cm\n✔️ 색상 : 옐로우\n\n📢 밍구네 한마디\n\n매일 사용하는 도마!\n칼자국이 많아지고 냄새가 배었다면\n이번 기회에 교체해 보시는 건 어떨까요?\n\n고기·생선용 하나!\n과일·야채용 하나!\n\n🔥 2개를 구매해도 단돈 9,800원!\n\n이 정도 가격이라면 부담 없이\n용도별로 구분해서 사용하셔도 좋겠죠?\n매일 쓰는 주방용품, 실속 있게 챙겨가세요~💕",
+    "desc": "📦 1월 7일 목요일 수령\n⏰ 주문마감 1월 3일 일요일 저녁 9시까지\n🚨 주문받은 수량만 입고합니다!\n\n🔥 지름 38cm 대형 도마가 4,900원?!\n주방 필수템! 이 가격이면 득템이죠‼️\n\n💛 PE 항균 대형 원형 도마\n💥 1개 공구 초특가 4,900원‼️\n\n━━━━━━━━━━━━━━\n\n🥩 고기 썰고!\n🥬 야채 썰고!\n🍎 과일까지 넉넉하게!\n\n매일 사용하는 우리 집 도마!\n이제 넓고 편하게 사용해 보세요~😊\n\n✅ PE(폴리에틸렌) 소재\n물기와 냄새 흡수가 적어\n위생적으로 관리하기 좋아요!\n\n✅ 간편한 세척 관리\n기름기 많은 식재료를 손질한 후에도\n주방세제로 간편하게 세척!\n\n✅ 지름 38cm 넉넉한 대형 사이즈\n재료가 도마 밖으로 떨어질 걱정 덜고\n여유롭게 식재료를 손질하세요!\n\n✅ 편리한 걸이 고리\n세척 후 걸어서 건조하면\n보관까지 깔끔하게!\n\n✅ 화사한 옐로우 컬러\n주방 분위기까지 산뜻하게~💛\n\n━━━━━━━━━━━━━━\n\n📌 상품 상세정보\n✔️ 소재 : PE(폴리에틸렌)\n✔️ 크기 : 지름 38cm / 두께 1cm\n✔️ 색상 : 옐로우\n\n📢 밍구네 한마디\n\n매일 사용하는 도마!\n칼자국이 많아지고 냄새가 배었다면\n이번 기회에 교체해 보시는 건 어떨까요?\n\n고기·생선용 하나!\n과일·야채용 하나!\n\n\n이 정도 가격이라면 부담 없이\n용도별로 구분해서 사용하셔도 좋겠죠?\n매일 쓰는 주방용품, 실속 있게 챙겨가세요~💕",
     "options": [
       {
         "id": "g0101_2826_1",
         "label": "1개",
         "price": 4900,
         "stock": 200,
-        "unit": "개"
-      },
-      {
-        "id": "g0101_2826_2",
-        "label": "2개",
-        "price": 9800,
-        "stock": 100,
         "unit": "개"
       }
     ]
@@ -7542,20 +7550,13 @@ const PRODUCTS = [
         "cap": "온라인 판매 페이지"
       }
     ],
-    "desc": "📦 1월 7일 목요일 수령\n⏰ 주문마감 1월 3일 일요일 저녁 9시까지\n🚨 한정수량 / 원가폭탄 세일!\n\n🔥🔥 밍구네 물가안정 프로젝트 🔥🔥\n이 가격에 로제떡볶이가 무려 두 팩?!\n\n배달시키지 마세요!\n냉동실에 쟁여두세요~😆\n\n💗 쿡생 렌지큐 로제떡볶이 315g\n💥 1세트(2팩) 초초특가 5,800원‼️\n한 팩에 단돈 2,900원꼴!\n\n━━━━━━━━━━━━━━\n\n꾸덕꾸덕~ 진하고 부드러운 로제소스!\n쫄깃한 밀떡에 매콤달콤한 감칠맛까지!\n소스 한 방울도 남기기 아까운 맛😋\n\n✔️ 쫄깃한 밀떡 + 어묵 + 특제 로제소스\n✔️ 물을 따로 넣을 필요 없는 간편 조리\n✔️ 전자레인지 6분 30초면 완성!\n✔️ 별도 조리도구 없이 간편하게!\n✔️ HACCP 인증 제품\n\n아이들 하교 후 든든한 간식으로!\n출출한 저녁 간편한 야식으로!\n부부끼리 즐기는 맥주 안주로도 딱!👍\n\n치즈나 라면사리, 튀김까지 곁들이면\n우리 집이 바로 로제떡볶이 맛집이죠~\n\n━━━━━━━━━━━━━━\n\n📌 상품 상세정보\n✔️ 구성 : 315g × 2팩 (총 630g)\n✔️ 소비기한 : 2027년 2월 10일\n✔️ 보관방법 : 냉동보관\n\n※ 소비기한 확인 후 주문 부탁드립니다.\n\n📢 밍구네 한마디\n\n요즘 떡볶이 한 번 배달시켜 먹으려면\n배달비까지 가격이 만만치 않잖아요?\n\n그런데 한 팩에 2,900원이라니!\n두 세트, 총 4팩을 구매해도 11,600원!\n\n아이들 겨울방학 간식 걱정도 덜고,\n우리 집 식비 부담도 줄여보세요~😊\n\n이런 가격은 매번 나오는 게 아니죠!\n냉동실 자리 조금 비워두세요~❤️",
+    "desc": "📦 1월 7일 목요일 수령\n⏰ 주문마감 1월 3일 일요일 저녁 9시까지\n🚨 한정수량 / 원가폭탄 세일!\n\n🔥🔥 밍구네 물가안정 프로젝트 🔥🔥\n이 가격에 로제떡볶이가 무려 두 팩?!\n\n배달시키지 마세요!\n냉동실에 쟁여두세요~😆\n\n💗 쿡생 렌지큐 로제떡볶이 315g\n💥 1세트(2팩) 초초특가 5,800원‼️\n한 팩에 단돈 2,900원꼴!\n\n━━━━━━━━━━━━━━\n\n꾸덕꾸덕~ 진하고 부드러운 로제소스!\n쫄깃한 밀떡에 매콤달콤한 감칠맛까지!\n소스 한 방울도 남기기 아까운 맛😋\n\n✔️ 쫄깃한 밀떡 + 어묵 + 특제 로제소스\n✔️ 물을 따로 넣을 필요 없는 간편 조리\n✔️ 전자레인지 6분 30초면 완성!\n✔️ 별도 조리도구 없이 간편하게!\n✔️ HACCP 인증 제품\n\n아이들 하교 후 든든한 간식으로!\n출출한 저녁 간편한 야식으로!\n부부끼리 즐기는 맥주 안주로도 딱!👍\n\n치즈나 라면사리, 튀김까지 곁들이면\n우리 집이 바로 로제떡볶이 맛집이죠~\n\n━━━━━━━━━━━━━━\n\n📌 상품 상세정보\n✔️ 구성 : 315g × 2팩 (총 630g)\n✔️ 소비기한 : 2027년 2월 10일\n✔️ 보관방법 : 냉동보관\n\n※ 소비기한 확인 후 주문 부탁드립니다.\n\n📢 밍구네 한마디\n\n요즘 떡볶이 한 번 배달시켜 먹으려면\n배달비까지 가격이 만만치 않잖아요?\n\n그런데 한 팩에 2,900원이라니!\n\n아이들 겨울방학 간식 걱정도 덜고,\n우리 집 식비 부담도 줄여보세요~😊\n\n이런 가격은 매번 나오는 게 아니죠!\n냉동실 자리 조금 비워두세요~❤️",
     "options": [
       {
         "id": "g0101_2827_1",
         "label": "1세트 (2팩 · 총 630g)",
         "price": 5800,
         "stock": 20,
-        "unit": "세트"
-      },
-      {
-        "id": "g0101_2827_2",
-        "label": "2세트 (총 4팩)",
-        "price": 11600,
-        "stock": 10,
         "unit": "세트"
       }
     ]
@@ -7746,6 +7747,80 @@ function getProductPoolKeys(p, opts) {
   const keys = [];
   list.forEach(o => { const op = optionPool[o.id]; if (op && keys.indexOf(op.key) < 0) keys.push(op.key); });
   return keys;
+}
+
+// ---------- 📝 '주문받은 건만' 품목 (초기 재고 버퍼 200) ----------
+// 내부 시트 구조(초기 200 버퍼 · 재고 차감)는 그대로 두고 화면 표시만 바꾼다.
+// - 손님: 200 숫자를 숨기고 '🟢 주문 받는 중' 배지, 실제 주문 수(초기 − 남은) >= 7이면 '🔥 N{단위} 주문중~' (현장 판매 조정 포함 합산 = 사장님 1/2 확인)
+// - 남은 재고 0(마감 버튼)이면 기존과 동일하게 잿빛 + '마감'
+// 판별: 초기 재고 o.stock >= 200 (선주문 공구의 999는 제외) 또는 orderOnDemand:true 표시
+const ONDEMAND_MIN_STOCK = 200;
+const ONDEMAND_SOLD_BADGE_MIN = 7;
+
+function hasOnDemandFlag(p, o) {
+  return !!((o && o.orderOnDemand === true) || (p && p.orderOnDemand === true));
+}
+
+function isOnDemandOption(p, o) {
+  if (!o) return false;
+  if (hasOnDemandFlag(p, o)) return true;
+  if ((p && p.preorder) || o.preorder) return false; // 선주문 공구의 999는 '주문가능' 표시용
+  const init = Number(o.stock) || 0;
+  return init >= ONDEMAND_MIN_STOCK && init < 500;
+}
+
+// 공유 풀 하나가 '주문받은 건만'인지: 풀 총 원물 초기 수량(멤버 옵션의 stock × packSize 최댓값) >= 200
+function getOnDemandPoolInfo(p, key) {
+  const pm = poolMap[key];
+  if (!pm || !pm.members.length) return null;
+  let initial = 0;
+  let flagged = false;
+  let isPre = false;
+  pm.members.forEach(m => {
+    const f = findOption(m.optionId);
+    if (!f) return;
+    if ((f.p && f.p.preorder) || f.o.preorder) isPre = true;
+    if (hasOnDemandFlag(f.p, f.o)) flagged = true;
+    const initUnits = (Number(f.o.stock) || 0) * Math.max(1, Number(m.packSize) || 1);
+    if (initUnits > initial) initial = initUnits;
+  });
+  if (isPre && !flagged) return null;
+  if (!(flagged || (initial >= ONDEMAND_MIN_STOCK && initial < 500))) return null;
+  return { key, initial, remain: Math.max(0, Number(pm.remain) || 0), unit: pm.unit || '개' };
+}
+
+// 상품 카드 단위 '주문받은 건만' 정보 { initial, remain, sold, unit } — 대상이 아니면 null
+function getOnDemandInfo(p) {
+  const opts = getVisibleOptions(p);
+  if (!opts.length) return null;
+  const poolKeys = getProductPoolKeys(p, opts);
+  if (poolKeys.length === 1 && opts.every(o => !!optionPool[o.id])) {
+    const info = getOnDemandPoolInfo(p, poolKeys[0]);
+    if (!info) return null;
+    return { poolKey: poolKeys[0], initial: info.initial, remain: info.remain, sold: Math.max(0, info.initial - info.remain), unit: info.unit || getOptUnit(opts[0]) };
+  }
+  const odOpts = opts.filter(o => isOnDemandOption(p, o));
+  if (!odOpts.length || odOpts.length !== opts.length) return null;
+  let initial = 0, remain = 0, sold = 0;
+  const units = [];
+  odOpts.forEach(o => {
+    const init = Number(o.stock) || 0;
+    const rem = Math.max(0, Number(stocks[o.id] ?? o.stock) || 0);
+    initial += init;
+    remain += rem;
+    sold += Math.max(0, init - rem);
+    units.push(getOptUnit(o));
+  });
+  return { initial, remain, sold, unit: [...new Set(units)].length === 1 ? units[0] : '개' };
+}
+
+// '🟢 주문 받는 중' (+ 주문 7건 이상이면 '🔥 N{단위} 주문중~') 배지 HTML — 주문 가능(remain > 0)일 때만
+function onDemandBadgeHtml(info) {
+  if (!info || !(info.remain > 0)) return '';
+  const sold = (info.sold >= ONDEMAND_SOLD_BADGE_MIN)
+    ? `<span class="opt-sold-badge">🔥 ${info.sold}${escapeHtml(info.unit)} 주문중~</span>`
+    : '';
+  return `<span class="ondemand-badge">🟢 주문 받는 중</span>${sold}`;
 }
 
 // 여러 풀을 한 카드에 담은 상품(예: 김치만두·갈비만두)에서 풀 이름 표시용 (옵션명 공통 앞부분의 첫 단어)
@@ -8334,8 +8409,11 @@ function render() {
     });
     const isCardSoldout = pendingAll ? false : !anyOrderable;
     const isPreorder = !!p.preorder && visibleOpts.every(o => (stocks[o.id] ?? o.stock) >= 500);
+    // 📝 '주문받은 건만': 200 버퍼 숫자 대신 '🟢 주문 받는 중' (+ 실제 주문 >= 7이면 🔥 N{단위} 주문중~)으로 표시
+    const onDemand = getOnDemandInfo(p);
+    const onDemandLive = !!(onDemand && onDemand.remain > 0 && !isCardSoldout);
     const unitSet = [...new Set(visibleOpts.map(getOptUnit))];
-    const isLowStock = !isCardSoldout && !isPreorder && !pendingAll && prodRemain > 0 && prodRemain <= 5;
+    const isLowStock = !isCardSoldout && !isPreorder && !pendingAll && !onDemandLive && prodRemain > 0 && prodRemain <= 5;
     // 공유 재고(다팩 묶음) 상품은 카드 상단에 '총 원물 수량'을 보여준다
     let poolTotalText = '';
     let lowUnit = unitSet.length === 1 ? unitSet[0] : '개';
@@ -8350,11 +8428,13 @@ function render() {
       poolTotalText = `총 ${prodRemain}${sameUnit ? units[0] : '개'} 남았어요!`;
     }
     const remainNumText = poolTotalText || (unitSet.length === 1 ? `${prodRemain}${unitSet[0]} 남았어요!` : `${prodRemain}건 남았어요!`);
-    const remainText = pendingAll
-      ? '판매대기(OFF) 중인 상품이에요 — 일반 손님 화면에는 보이지 않아요'
-      : (isCardSoldout
-        ? '마감된 상품입니다'
-        : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (isLowStock ? `<span class="remain-low">${remainNumText}</span>` : remainNumText)));
+    const remainText = onDemandLive
+      ? onDemandBadgeHtml(onDemand)
+      : (pendingAll
+        ? '판매대기(OFF) 중인 상품이에요 — 일반 손님 화면에는 보이지 않아요'
+        : (isCardSoldout
+          ? '마감된 상품입니다'
+          : (isPreorder ? '선주문 (주문받은 수량만 가져옵니다)' : (isLowStock ? `<span class="remain-low">${remainNumText}</span>` : remainNumText))));
     const pendingPill = isPendingProd ? '<span class="pending-pill">⏸️ 판매대기 (OFF)</span>' : '';
     // 새벽과일이 아직 주문가능(마감 전)이면 '🍑 새벽특가 진행중' 배지, 검색 결과에서는 다른 카테고리도 작은 구분 배지로 표시
     const isDawnCat = p.category === '새벽과일';
@@ -8419,9 +8499,11 @@ function render() {
               <span class="opt-price">${fmt(o.price)}</span>
               ${isPoolOut
                 ? '<span class="opt-stock out">마감/품절</span>'
-                : (cap <= 5
-                  ? `<span class="opt-stock low">🔥 ${cap}${punit} 주문가능</span>`
-                  : `<span class="opt-stock">주문가능 · 최대 ${cap}${punit}</span>`)}
+                : (onDemandLive
+                  ? ''
+                  : (cap <= 5
+                    ? `<span class="opt-stock low">🔥 ${cap}${punit} 주문가능</span>`
+                    : `<span class="opt-stock">주문가능 · 최대 ${cap}${punit}</span>`))}
             </div>
             ${optionCommentHtml(o)}
           </div>
@@ -8438,9 +8520,9 @@ function render() {
       const isOptSoldout = avail === 0;
       const isOptPreorder = !!(isPreorder || o.preorder) && avail >= 500;
       // 🔥 N{단위} 주문중~ 배지: 초기 재고(o.stock) − 지금 남은 재고(avail) = 실제 판매 수량이 7개 이상일 때만 (허위·뻥주문 금지)
-      // '주문받은 건만' 상품은 재고 500·999가 주문가능 표시용이라 판매 수량으로 계산하지 않는다
+      // '주문받은 건만' 상품은 카드 상단(🟢 주문 받는 중 옆)에서 주문 수를 합산해 보여 주므로 여기서는 건너뛴다
       const baseStock = Number(o.stock) || 0;
-      const soldCount = (p.preorder || o.preorder || baseStock >= 500 || avail >= 500)
+      const soldCount = (p.preorder || o.preorder || baseStock >= 500 || avail >= 500 || onDemandLive)
         ? 0
         : Math.max(0, baseStock - avail);
       const soldBadge = (!isOptSoldout && !isOptPreorder && soldCount >= 7)
@@ -8457,9 +8539,11 @@ function render() {
                 ? '<span class="opt-stock out">마감/품절</span>'
                 : (isOptPreorder
                   ? '<span class="opt-stock pre">선주문 (주문가능)</span>'
-                  : (rem <= 5
-                    ? `<span class="opt-stock low">🔥 ${rem}${unit} 남음!</span>`
-                    : `<span class="opt-stock">재고: ${rem}${unit}</span>`))}${soldBadge}
+                  : (onDemandLive
+                    ? ''
+                    : (rem <= 5
+                      ? `<span class="opt-stock low">🔥 ${rem}${unit} 남음!</span>`
+                      : `<span class="opt-stock">재고: ${rem}${unit}</span>`)))}${soldBadge}
             </div>
             ${optionCommentHtml(o)}
           </div>
@@ -8527,14 +8611,24 @@ function openDetail(prodId) {
   document.getElementById('modal-price-range').textContent = minP === maxP ? fmt(minP) : `${fmt(minP)} ~ ${fmt(maxP)}`;
   let modalPoolText = '';
   const modalOpts = getVisibleOptions(p);
+  const modalOnDemand = getOnDemandInfo(p);
+  const modalOnDemandLive = !!(modalOnDemand && modalOnDemand.remain > 0);
   const modalPoolKeys = getProductPoolKeys(p, modalOpts);
-  if (modalPoolKeys.length === 1 && modalOpts.every(o => !!optionPool[o.id])) {
+  if (modalOnDemandLive) {
+    // 📝 '주문받은 건만': 총 200 버퍼 숫자 대신 '🟢 주문 받는 중' (+ 🔥 N 주문중~) 배지
+    modalPoolText = '';
+  } else if (modalPoolKeys.length === 1 && modalOpts.every(o => !!optionPool[o.id])) {
     const pm = poolMap[modalPoolKeys[0]];
     modalPoolText = ` · 📦 총 ${poolLeftUnits(modalPoolKeys[0])}${(pm && pm.unit) || '개'} 남았어요!`;
   } else if (modalPoolKeys.length > 1) {
     modalPoolText = ' · 📦 ' + modalPoolKeys.map(k => `${getPoolShortName(p, k)} ${poolLeftUnits(k)}${(poolMap[k] && poolMap[k].unit) || '개'}`).join(' / ');
   }
-  document.getElementById('modal-date').textContent = `수령일: ${p.date} · 야당동 매장 방문 수령` + modalPoolText;
+  const modalDateEl = document.getElementById('modal-date');
+  if (modalOnDemandLive) {
+    modalDateEl.innerHTML = `수령일: ${escapeHtml(p.date)} · 야당동 매장 방문 수령 ${onDemandBadgeHtml(modalOnDemand)}`;
+  } else {
+    modalDateEl.textContent = `수령일: ${p.date} · 야당동 매장 방문 수령` + modalPoolText;
+  }
   document.getElementById('modal-desc').textContent = p.desc || '';
 
   const locked = isOpenLocked(p);
