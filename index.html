@@ -1135,40 +1135,20 @@ body {
   color: var(--gonggu-accent);
   font-weight: 900;
 }
-/* 📦 다음 주 선주문 공구 상단 강조 배너 — 오늘(KST) 이후 수령일 탭 중 주문 가능한 상품이 있을 때만 자동 노출, 누르면 가장 빠른 선주문 날짜 탭으로 바로 이동 (라이트·다크 4.5:1 이상) */
+/* 📦 다음 주 선주문 공구 상단 강조 배너 — 오늘(KST) 이후 수령일 탭 중 주문 가능한 상품이 있을 때만 자동 노출되는 안내 카드 (라이트·다크 4.5:1 이상) */
 .preorder-banner {
   width: 100%;
-  text-align: left;
-  font-family: inherit;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-  transition: transform 0.08s ease, filter 0.12s ease;
+  box-sizing: border-box;
 }
 .preorder-banner.is-off { display: none; }
-.preorder-banner:active { transform: scale(0.985); }
-.preorder-banner:focus-visible { outline: 2px solid var(--gonggu-accent); outline-offset: 2px; }
-.preorder-banner-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px 8px;
-  flex-wrap: wrap;
-  width: 100%;
-}
-.preorder-banner-go {
-  color: var(--gonggu-accent);
-  font-size: 12px;
-  font-weight: 900;
-  white-space: nowrap;
-  margin-left: auto;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 .preorder-banner .gonggu-msg {
   word-break: keep-all;
   overflow-wrap: anywhere;
   line-height: 1.5;
+}
+/* 날짜·개수 강조 조각(예: "1/4 (월) 등 5개 수령일")이 중간에서 줄바꿈되지 않게 한다 */
+.preorder-banner .gonggu-msg strong {
+  white-space: nowrap;
 }
 .copy-acct-btn {
   border: 1px solid var(--accent);
@@ -1794,13 +1774,10 @@ body {
 
   <div id="order-view">
     <div class="store-notice">
-      <button type="button" id="preorder-banner" class="store-notice-gonggu preorder-banner is-off" onclick="goToPreorderDate()">
-        <span class="preorder-banner-top">
-          <span class="gonggu-badge">📦 다음 주 선주문 공구 진행 중!</span>
-          <span class="preorder-banner-go">바로가기 ›</span>
-        </span>
+      <div id="preorder-banner" class="store-notice-gonggu preorder-banner is-off" role="status">
+        <span class="gonggu-badge">📦 다음 주 선주문 공구 진행 중!</span>
         <span class="gonggu-msg" id="preorder-banner-msg"></span>
-      </button>
+      </div>
       <div class="store-notice-row">
         <span>📢 <strong>동절기 영업시간</strong> (12/28 월~): <strong>10:00 ~ 20:00</strong> · 일요일 정기휴무</span>
       </div>
@@ -8536,7 +8513,6 @@ function renderPreorderBanner() {
   const open = getOpenPreorderEvents();
   if (!open.length) {
     btn.classList.add('is-off');
-    btn.removeAttribute('aria-label');
     preorderBannerSig = null;
     return;
   }
@@ -8548,36 +8524,9 @@ function renderPreorderBanner() {
   preorderBannerSig = sig;
   const msg = document.getElementById('preorder-banner-msg');
   if (msg) {
-    msg.innerHTML = `수령일별 선주문 공구를 받고 있어요 · <strong>${escapeHtml(dateLabel)}</strong> · 현재 <strong>${total}개 상품</strong> 진행 중 (눌러서 바로 보기)`;
+    msg.innerHTML = `수령일별 선주문 공구를 받고 있어요 · <strong>${escapeHtml(dateLabel)}</strong> · 현재 <strong>${total}개 상품</strong> 진행 중`;
   }
-  btn.setAttribute('aria-label', `${dateLabel} 선주문 공구 탭으로 바로가기`);
   btn.classList.remove('is-off');
-}
-
-// 📦 상단 '다음 주 선주문 공구' 배너 클릭 → 가장 빠른 선주문 날짜 탭(예: 1/6 (수))으로 바로 이동
-function goToPreorderDate() {
-  const first = getOpenPreorderEvents()[0];
-  const ev = first && first.ev;
-  if (!ev) { showToast('지금 진행 중인 선주문 공구가 없어요'); return; }
-  // 전체 날짜 검색 중이었다면 검색을 지우고 해당 날짜 탭 전체 보기로 이동
-  if (prodSearchQ) {
-    prodSearchQ = '';
-    const inp = document.getElementById('prod-search-input');
-    if (inp) inp.value = '';
-    const clr = document.getElementById('prod-search-clear');
-    if (clr) clr.style.display = 'none';
-  }
-  activeDate = ev.id;
-  activeCat = ''; // 날짜 탭과 동일: 그 날짜의 첫 번째 주문 가능 카테고리(📦 공구선주문) 자동 선택
-  activeCatIsAuto = true;
-  activeSort = 'default';
-  render();
-  // 날짜 탭 위치로 부드럽게 스크롤 (상단 배너·공지는 지나가고 탭·상품이 바로 보이게)
-  const target = document.getElementById('date-strip') || document.getElementById('order-view');
-  if (target) {
-    const top = target.getBoundingClientRect().top + window.pageYOffset - 8;
-    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-  }
 }
 
 // 카테고리 칩 표시 순서: 주문 가능한 카테고리 → 전체 → 전부 마감/품절된 카테고리(맨 뒤)
