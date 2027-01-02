@@ -9714,6 +9714,22 @@ try {
     document.getElementById('buyer-phone').value = savedPhone;
   }
 } catch (e) {}
+// 👀 방문자 카운터 핑 — 익명 방문자 ID(localStorage)로 페이지가 열릴 때 1회만 조용히 기록한다.
+//    실패해도 주문 UX에 영향 없음(비동기·no-cors·에러 무시), 사장님 미리보기(?preview=1)는 집계 제외.
+(function sendVisitPing() {
+  try {
+    if (PREVIEW_MODE) return;
+    let vid = '';
+    try { vid = localStorage.getItem('minggu_vid') || ''; } catch (e) {}
+    if (!/^[a-z0-9]{8,16}$/.test(vid)) {
+      vid = '';
+      for (let i = 0; i < 3 && vid.length < 12; i++) vid += Math.random().toString(36).slice(2);
+      vid = vid.slice(0, 12);
+      try { localStorage.setItem('minggu_vid', vid); } catch (e) {}
+    }
+    fetch(API_URL + '?action=visit&v=' + vid + '&_=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store', keepalive: true }).catch(() => {});
+  } catch (e) {}
+})();
 // 페이지 로드 시 실시간 재고 불러오기 (탭으로 돌아올 때도 갱신)
 loadStocks();
 document.addEventListener('visibilitychange', () => {
