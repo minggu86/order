@@ -1762,6 +1762,23 @@ body {
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="밍구네 주문서">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- 📊 GA4 방문 통계 (측정 ID G-QD0KD7XSRV) — 사장님 미리보기(?preview=1)에서는 로드하지 않음 -->
+<script>
+(function () {
+  try {
+    var pv = new URLSearchParams(window.location.search).get('preview');
+    if (pv === '1' || pv === 'true') return;
+  } catch (e) {}
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', 'G-QD0KD7XSRV');
+  var gs = document.createElement('script');
+  gs.async = true;
+  gs.src = 'https://www.googletagmanager.com/gtag/js?id=G-QD0KD7XSRV';
+  document.head.appendChild(gs);
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
